@@ -39,6 +39,22 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
 .sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);cursor:pointer}
 .hint{font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);line-height:1.45;margin-top:14px}
 .hint b{color:inherit}
+
+#palette.mols{width:216px}
+.psearch{width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px;margin-bottom:6px}
+.molitem svg{width:52px;height:52px}
+.molitem span{font-size:10.5px;line-height:1.2}
+.prow{display:flex;flex-wrap:wrap;gap:2px}
+.prow .pitem{flex-direction:column;min-width:56px;text-align:center;font-size:9.5px}
+.molhead{border-bottom:1px solid var(--rool-border,#e5e5e3);padding-bottom:8px;margin-bottom:2px}
+.molhead b{font-size:12.5px;display:block;margin-bottom:2px}
+.molmeta{font-size:10.5px;color:var(--rool-muted-foreground,#8a8a8e);margin:0 0 6px}
+.molhead p{font-size:11.5px;line-height:1.45;margin:0;opacity:.85}
+@media (max-width:760px){
+ #palette.mols{display:block;width:auto;max-height:34vh;overflow:auto;padding:6px}
+ #palette.mols .molitem{flex-direction:row;min-width:0;text-align:left;padding:4px 6px}
+ #palette.mols .prow{display:none}
+}
 @media (max-width:760px){
  main{flex-direction:column}
  #palette{width:auto;border-right:0;border-bottom:1px solid var(--rool-border,#e5e5e3);display:flex;gap:4px;overflow-x:auto;padding:6px}
@@ -75,6 +91,7 @@ const stage=document.getElementById("stage");
 const palette=document.getElementById("palette");
 const panel=document.getElementById("panel");
 let mode="cell", items=[], sel=null, uid=1;
+const scenes={cell:[],molecule:[]};
 
 /* ---------- lager: localStorage, med hukommelse som nødløsning ---------- */
 const Store=(()=>{
@@ -113,7 +130,8 @@ let saveTimer;
 function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{
-    const r=Store.write({mode,items});
+    scenes[mode]=items;
+    const r=Store.write({mode,scenes});
     setStatus(r.ok?"Gemt":(r.reason==="quota"?"Ikke gemt — download i stedet":"Ikke gemt — download i stedet"));
   },400);
 }
@@ -197,17 +215,59 @@ const PR={
 const CELL_ORDER=["cell","nucleus","mito","chloro","golgi","er","ribo","vac","dna","protein","virus","bact","memb"];
 const MOL_ORDER=["hex","chain","atom","bond","helix","protein","dna"];
 
+/* ---------- molekyldatabase: 2D-koordinater fra RDKit, tegnet som skeletal formula ---------- */
+const MOLDATA=[{"n":"Glukose (α-D-glucopyranose)","c":"Kulhydrat","d":"Blodsukker; brændstof i glykolysen.","f":"C6H12O6","a":[[50.0,-15.0,"OH","O"],[37.7,3.2,"","C"],[15.7,1.6,"","C"],[6.2,-18.2,"O","O"],[-15.7,-19.8,"","C"],[-25.3,-39.6,"OH","O"],[-28.1,-1.6,"","C"],[-50.0,-3.2,"OH","O"],[-18.5,18.2,"","C"],[-30.9,36.4,"OH","O"],[3.4,19.8,"","C"],[13.0,39.6,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,1],[6,8,1],[8,9,1],[8,10,1],[10,11,1],[10,2,1]]},{"n":"Fruktose (β-D-fructofuranose)","c":"Kulhydrat","d":"Frugtsukker; indgår i sucrose.","f":"C6H12O6","a":[[-50.0,30.4,"OH","O"],[-42.4,10.1,"","C"],[-21.0,6.6,"","C"],[-5.6,21.8,"O","O"],[13.7,11.9,"","C"],[21.6,32.0,"OH","O"],[34.6,6.1,"","C"],[50.0,21.4,"OH","O"],[10.2,-9.5,"","C"],[25.4,-24.9,"OH","O"],[-11.2,-12.8,"","C"],[-21.2,-32.0,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,1],[4,8,1],[8,9,1],[8,10,1],[10,11,1],[10,2,1]]},{"n":"Ribose","c":"Kulhydrat","d":"Sukkerdel i RNA.","f":"C5H10O5","a":[[50.0,-18.2,"OH","O"],[34.7,0.7,"","C"],[10.6,-3.1,"","C"],[-0.4,-24.8,"O","O"],[-24.5,-21.0,"","C"],[-41.7,-38.2,"OH","O"],[-28.3,3.1,"","C"],[-50.0,14.1,"OH","O"],[-6.6,14.1,"","C"],[-2.8,38.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,1],[6,8,1],[8,9,1],[8,2,1]]},{"n":"Glycerol","c":"Lipid","d":"Rygrad i triglycerider og fosfolipider.","f":"C3H8O3","a":[[-50.0,7.2,"OH","O"],[-25.0,21.7,"","C"],[-0.0,7.2,"","C"],[-0.0,-21.7,"OH","O"],[25.0,21.7,"","C"],[50.0,7.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[2,4,1],[4,5,1]]},{"n":"Pyruvat","c":"Metabolit","d":"Slutprodukt af glykolysen; indgang til citronsyrecyklus.","f":"C3H3O3-","a":[[50.0,-43.3,"","C"],[25.0,-0.0,"","C"],[50.0,43.3,"O","O"],[-25.0,0.0,"","C"],[-50.0,-43.3,"O","O"],[-50.0,43.3,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,2],[3,5,1]]},{"n":"Laktat","c":"Metabolit","d":"Anaerobic glykolyse; Cori-cyklus.","f":"C3H5O3-","a":[[50.0,-43.3,"","C"],[25.0,-0.0,"","C"],[50.0,43.3,"OH","O"],[-25.0,0.0,"","C"],[-50.0,-43.3,"O","O"],[-50.0,43.3,"O−","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,2],[3,5,1]]},{"n":"Citrat","c":"Metabolit","d":"Første trin i citronsyrecyklus (TCA).","f":"C6H6O7-2","a":[[-50.0,15.0,"OH","O"],[-30.0,15.0,"","C"],[-20.0,32.3,"O","O"],[-20.0,-2.3,"","C"],[-0.0,-2.3,"","C"],[0.0,17.7,"OH","O"],[20.0,-2.3,"","C"],[30.0,15.0,"","C"],[20.0,32.3,"O","O"],[50.0,15.0,"O−","O"],[0.0,-22.3,"","C"],[17.3,-32.3,"O","O"],[-17.3,-32.3,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,1],[7,8,2],[7,9,1],[4,10,1],[10,11,2],[10,12,1]]},{"n":"α-Ketoglutarat","c":"Metabolit","d":"TCA-intermediat; aminosyretransaminering.","f":"C5H4O5-2","a":[[50.0,-8.7,"O−","O"],[33.8,1.8,"","C"],[34.8,21.1,"O","O"],[16.7,-7.0,"","C"],[0.5,3.5,"","C"],[-16.7,-5.2,"","C"],[-17.7,-24.5,"O","O"],[-32.8,5.2,"","C"],[-31.8,24.5,"O","O"],[-50.0,-3.5,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[7,8,2],[7,9,1]]},{"n":"Succinat","c":"Metabolit","d":"TCA-intermediat; indgår i respirationskæden via FAD.","f":"C4H4O4-2","a":[[50.0,-15.7,"O−","O"],[31.8,0.0,"","C"],[36.4,23.6,"O","O"],[9.1,-7.9,"","C"],[-9.1,7.9,"","C"],[-31.8,0.0,"","C"],[-36.4,-23.6,"O","O"],[-50.0,15.7,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1]]},{"n":"Fumarat","c":"Metabolit","d":"TCA-intermediat; hydratiseres til malat.","f":"C4H2O4-2","a":[[-50.0,-15.7,"O−","O"],[-31.8,0.0,"","C"],[-36.4,23.6,"O","O"],[-9.1,-7.9,"","C"],[9.1,7.9,"","C"],[31.8,-0.0,"","C"],[36.4,-23.6,"O","O"],[50.0,15.7,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,2],[4,5,1],[5,6,2],[5,7,1]]},{"n":"Malat","c":"Metabolit","d":"TCA-intermediat; oxideres til oxaloacetat.","f":"C4H4O5-2","a":[[50.0,-18.3,"O−","O"],[31.6,-3.0,"","C"],[35.8,20.6,"O","O"],[9.2,-11.2,"","C"],[-9.2,4.1,"","C"],[-5.1,27.7,"OH","O"],[-31.6,-4.1,"","C"],[-35.8,-27.7,"O","O"],[-50.0,11.2,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,2],[6,8,1]]},{"n":"Oxaloacetat","c":"Metabolit","d":"TCA-intermediat; gluconeogenese.","f":"C4H2O5-2","a":[[50.0,-18.3,"O−","O"],[31.6,-3.0,"","C"],[35.8,20.6,"O","O"],[9.2,-11.2,"","C"],[-9.2,4.1,"","C"],[-5.1,27.7,"O","O"],[-31.6,-4.1,"","C"],[-35.8,-27.7,"O","O"],[-50.0,11.2,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,2],[4,6,1],[6,7,2],[6,8,1]]},{"n":"Acetyl-CoA","c":"Coenzym","d":"Central acetyl-donor; binder fedtsyrer og acetyl til TCA.","f":"C23H38N7O17P3S","a":[[-50.0,1.1,"","C"],[-45.5,3.3,"","C"],[-45.2,8.3,"O","O"],[-41.4,0.5,"S","S"],[-36.9,2.7,"","C"],[-32.8,-0.1,"","C"],[-28.3,2.1,"NH","N"],[-24.1,-0.7,"","C"],[-24.5,-5.6,"O","O"],[-19.7,1.5,"","C"],[-15.5,-1.3,"","C"],[-11.0,0.9,"NH","N"],[-6.9,-1.9,"","C"],[-7.3,-6.8,"O","O"],[-2.4,0.3,"","C"],[-2.1,5.3,"OH","O"],[1.7,-2.4,"","C"],[-1.1,-6.6,"","C"],[4.5,1.7,"","C"],[5.8,-5.2,"","C"],[5.5,-10.2,"O","O"],[9.6,-13.0,"P","P"],[6.9,-17.1,"O","O"],[12.4,-8.8,"OH","O"],[13.8,-15.8,"O","O"],[18.3,-13.6,"P","P"],[16.1,-9.1,"O","O"],[20.5,-18.1,"OH","O"],[22.7,-11.4,"O","O"],[23.1,-6.4,"","C"],[27.6,-4.2,"","C"],[28.4,0.7,"O","O"],[33.4,1.4,"","C"],[35.7,5.8,"N","N"],[33.5,10.3,"","C"],[37.1,13.8,"N","N"],[41.5,11.4,"","C"],[46.2,13.1,"","C"],[47.0,18.1,"NH₂","N"],[50.0,9.9,"N","N"],[49.1,5.0,"","C"],[44.5,3.3,"N","N"],[40.6,6.5,"","C"],[35.6,-3.1,"","C"],[40.5,-3.9,"OH","O"],[32.0,-6.5,"","C"],[32.7,-11.5,"O","O"],[37.3,-13.3,"P","P"],[35.4,-18.0,"O","O"],[39.2,-8.7,"OH","O"],[41.9,-15.2,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,2],[7,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,2],[12,14,1],[14,15,1],[14,16,1],[16,17,1],[16,18,1],[16,19,1],[19,20,1],[20,21,1],[21,22,2],[21,23,1],[21,24,1],[24,25,1],[25,26,2],[25,27,1],[25,28,1],[28,29,1],[29,30,1],[30,31,1],[31,32,1],[32,33,1],[33,34,1],[34,35,1],[35,36,1],[36,37,1],[37,38,1],[37,39,1],[39,40,1],[40,41,1],[41,42,1],[32,43,1],[43,44,1],[43,45,1],[45,46,1],[46,47,1],[47,48,2],[47,49,1],[47,50,1],[45,30,1],[42,33,1],[42,36,1]]},{"n":"ATP","c":"Nukleotid","d":"Cellens energivaluta; tre fosfater.","f":"C10H16N5O13P3","a":[[50.0,-10.1,"NH₂","N"],[40.9,-11.1,"","C"],[37.3,-19.5,"N","N"],[28.2,-20.6,"","C"],[22.8,-13.2,"N","N"],[26.4,-4.9,"","C"],[35.5,-3.8,"","C"],[37.3,5.2,"N","N"],[29.3,9.6,"","C"],[22.6,3.5,"N","N"],[13.6,5.2,"","C"],[6.9,-1.0,"O","O"],[-1.1,3.5,"","C"],[-9.4,-0.3,"","C"],[-10.2,-9.4,"O","O"],[-18.5,-13.2,"P","P"],[-22.3,-4.9,"O","O"],[-14.7,-21.5,"OH","O"],[-26.8,-17.0,"O","O"],[-34.3,-11.7,"P","P"],[-39.6,-19.2,"O","O"],[-29.0,-4.3,"OH","O"],[-41.7,-6.5,"O","O"],[-40.9,2.6,"P","P"],[-50.0,3.5,"O","O"],[-31.8,1.8,"OH","O"],[-40.1,11.7,"OH","O"],[0.7,12.5,"","C"],[-5.5,19.2,"OH","O"],[9.8,13.5,"","C"],[14.3,21.5,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,2],[15,17,1],[15,18,1],[18,19,1],[19,20,2],[19,21,1],[19,22,1],[22,23,1],[23,24,2],[23,25,1],[23,26,1],[12,27,1],[27,28,1],[27,29,1],[29,30,1],[6,1,1],[29,10,1],[9,5,1]]},{"n":"cAMP","c":"Signalstof","d":"Second messenger fra adenylatcyclase.","f":"C10H14N5O7P","a":[[50.0,-13.2,"NH₂","N"],[38.2,-14.5,"","C"],[33.5,-25.5,"N","N"],[21.6,-26.8,"","C"],[14.6,-17.3,"N","N"],[19.3,-6.4,"","C"],[31.1,-5.0,"","C"],[33.4,6.7,"N","N"],[23.1,12.5,"","C"],[14.3,4.4,"N","N"],[2.7,6.8,"","C"],[-6.1,-1.3,"O","O"],[-16.4,4.6,"","C"],[-27.3,-0.4,"","C"],[-28.4,-12.2,"O","O"],[-39.2,-17.2,"P","P"],[-34.2,-28.0,"O","O"],[-44.1,-6.3,"OH","O"],[-50.0,-22.1,"OH","O"],[-14.1,16.2,"","C"],[-22.1,25.0,"OH","O"],[-2.3,17.6,"","C"],[3.6,28.0,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,2],[15,17,1],[15,18,1],[12,19,1],[19,20,1],[19,21,1],[21,22,1],[6,1,1],[21,10,1],[9,5,1]]},{"n":"NAD+","c":"Coenzym","d":"Elektronbærer; reduceres til NADH.","f":"C21H28N7O14P2+","a":[[-50.0,11.8,"NH₂","N"],[-45.7,17.5,"","C"],[-48.5,24.1,"O","O"],[-38.6,16.7,"","C"],[-34.3,22.4,"","C"],[-27.2,21.6,"","C"],[-24.4,15.0,"","C"],[-28.7,9.3,"N+","N"],[-35.8,10.1,"","C"],[-25.9,2.7,"","C"],[-18.9,1.1,"O","O"],[-18.2,-6.0,"","C"],[-12.1,-9.7,"","C"],[-12.2,-16.8,"O","O"],[-6.0,-20.5,"P","P"],[-9.7,-26.7,"O","O"],[-2.4,-14.4,"OH","O"],[0.1,-24.2,"O","O"],[6.4,-20.7,"P","P"],[2.9,-14.4,"O","O"],[9.9,-26.9,"OH","O"],[12.6,-17.2,"O","O"],[12.7,-10.0,"","C"],[19.0,-6.5,"","C"],[19.8,0.6,"O","O"],[26.8,2.0,"","C"],[29.8,8.5,"N","N"],[26.3,14.7,"","C"],[31.2,20.0,"N","N"],[37.7,17.0,"","C"],[44.3,19.8,"","C"],[45.1,26.9,"NH₂","N"],[50.0,15.5,"N","N"],[49.2,8.4,"","C"],[42.6,5.6,"N","N"],[36.8,9.9,"","C"],[30.3,-4.3,"","C"],[37.4,-5.1,"OH","O"],[25.5,-9.5,"","C"],[26.9,-16.5,"OH","O"],[-24.8,-8.9,"","C"],[-26.4,-15.8,"OH","O"],[-29.5,-3.5,"","C"],[-36.6,-4.1,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[7,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,2],[14,16,1],[14,17,1],[17,18,1],[18,19,2],[18,20,1],[18,21,1],[21,22,1],[22,23,1],[23,24,1],[24,25,1],[25,26,1],[26,27,1],[27,28,1],[28,29,1],[29,30,1],[30,31,1],[30,32,1],[32,33,1],[33,34,1],[34,35,1],[25,36,1],[36,37,1],[36,38,1],[38,39,1],[11,40,1],[40,41,1],[40,42,1],[42,43,1],[8,3,1],[42,9,1],[38,23,1],[35,26,1],[35,29,1]]},{"n":"Coenzym A (frit)","c":"Coenzym","d":"Bærer acyl-grupper.","f":"C18H31N6O15P3S","a":[[-20.5,-1.6,"","C"],[-16.1,3.5,"","C"],[-11.7,8.5,"","C"],[-11.1,-0.9,"","C"],[-12.4,-7.5,"O","O"],[-7.3,-11.9,"P","P"],[-11.7,-16.9,"O","O"],[-3.0,-6.9,"OH","O"],[-2.3,-16.2,"O","O"],[4.0,-14.1,"P","P"],[1.8,-7.8,"O","O"],[6.1,-20.4,"OH","O"],[10.3,-12.0,"O","O"],[11.6,-5.4,"","C"],[17.9,-3.3,"","C"],[19.8,3.1,"O","O"],[26.5,3.1,"","C"],[30.4,8.6,"N","N"],[28.2,14.9,"","C"],[33.5,18.9,"N","N"],[39.0,15.0,"","C"],[45.5,16.5,"","C"],[47.5,22.9,"NH₂","N"],[50.0,11.6,"N","N"],[48.0,5.3,"","C"],[41.5,3.8,"N","N"],[37.0,8.7,"","C"],[28.6,-3.2,"","C"],[35.0,-5.1,"OH","O"],[23.3,-7.1,"","C"],[23.4,-13.8,"O","O"],[29.2,-17.1,"P","P"],[26.0,-22.9,"O","O"],[32.5,-11.2,"OH","O"],[35.0,-20.3,"OH","O"],[-21.1,7.8,"","C"],[-19.8,14.4,"OH","O"],[-27.4,5.7,"","C"],[-28.7,-0.8,"O","O"],[-32.4,10.1,"NH","N"],[-38.7,8.0,"","C"],[-43.7,12.3,"","C"],[-50.0,10.2,"SH","S"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[5,8,1],[8,9,1],[9,10,2],[9,11,1],[9,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,1],[16,17,1],[17,18,1],[18,19,1],[19,20,1],[20,21,1],[21,22,1],[21,23,1],[23,24,1],[24,25,1],[25,26,1],[16,27,1],[27,28,1],[27,29,1],[29,30,1],[30,31,1],[31,32,2],[31,33,1],[31,34,1],[1,35,1],[35,36,1],[35,37,1],[37,38,2],[37,39,1],[39,40,1],[40,41,1],[41,42,1],[29,14,1],[26,17,1],[26,20,1]]},{"n":"Adenin","c":"Nukleobase","d":"Purinvase; parrer med thymin i DNA.","f":"C5H5N5","a":[[-37.3,-43.9,"NH₂","N"],[-28.9,-14.6,"","C"],[-50.0,7.3,"N","N"],[-41.5,36.6,"","C"],[-12.0,43.9,"N","N"],[9.2,22.0,"","C"],[39.6,23.0,"NH","N"],[50.0,-5.7,"","C"],[25.9,-24.4,"N","N"],[0.7,-7.3,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,1,1],[9,5,1]]},{"n":"Guanin","c":"Nukleobase","d":"Purinvase; parrer med cytosin.","f":"C5H5N5O","a":[[-50.0,26.4,"NH₂","N"],[-27.9,18.3,"","C"],[-9.8,33.4,"N","N"],[12.3,25.2,"","C"],[33.1,36.2,"NH","N"],[50.0,19.8,"","C"],[39.6,-1.3,"N","N"],[16.3,2.0,"","C"],[-1.8,-13.0,"","C"],[2.3,-36.2,"O","O"],[-23.9,-4.9,"NH","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,2],[8,10,1],[10,1,1],[7,3,1]]},{"n":"Cytosin","c":"Nukleobase","d":"Pyrimidinbase; GC-par.","f":"C4H5N3O","a":[[50.0,28.9,"NH₂","N"],[25.0,14.4,"","C"],[25.0,-14.4,"","C"],[0.0,-28.9,"","C"],[-25.0,-14.4,"NH","N"],[-25.0,14.4,"","C"],[-50.0,28.9,"O","O"],[-0.0,28.9,"N","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[7,1,1]]},{"n":"Thymin","c":"Nukleobase","d":"Pyrimidinbase i DNA.","f":"C5H6N2O2","a":[[-50.0,18.1,"","C"],[-25.0,12.3,"","C"],[-7.4,31.0,"","C"],[17.6,25.2,"NH","N"],[25.0,0.6,"","C"],[50.0,-5.3,"O","O"],[7.4,-18.1,"NH","N"],[-17.6,-12.3,"","C"],[-35.1,-31.0,"O","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,2],[4,6,1],[6,7,1],[7,8,2],[7,1,1]]},{"n":"Uracil","c":"Nukleobase","d":"Pyrimidinbase i RNA.","f":"C4H4N2O2","a":[[50.0,28.9,"O","O"],[25.0,14.4,"","C"],[25.0,-14.4,"","C"],[0.0,-28.9,"","C"],[-25.0,-14.4,"NH","N"],[-25.0,14.4,"","C"],[-50.0,28.9,"O","O"],[-0.0,28.9,"NH","N"]],"b":[[0,1,2],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[7,1,1]]},{"n":"Glycin","c":"Aminosyre","d":"Den mindste aminosyre; fleksibel i proteiner.","f":"C2H5NO2","a":[[-50.0,9.6,"NH₂","N"],[-16.7,28.9,"","C"],[16.7,9.6,"","C"],[16.7,-28.9,"O","O"],[50.0,28.9,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1]]},{"n":"Alanin","c":"Aminosyre","d":"Alifatisk; indgår i glukose-alanin-cyklus.","f":"C3H7NO2","a":[[50.0,-43.3,"","C"],[25.0,-0.0,"","C"],[50.0,43.3,"NH₂","N"],[-25.0,0.0,"","C"],[-50.0,-43.3,"O","O"],[-50.0,43.3,"OH","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,2],[3,5,1]]},{"n":"Valin","c":"Aminosyre","d":"Forgrenet, hydrofob; essentiel.","f":"C5H11NO2","a":[[-50.0,-7.2,"","C"],[-25.0,7.2,"","C"],[-25.0,36.1,"","C"],[0.0,-7.2,"","C"],[0.0,-36.1,"NH₂","N"],[25.0,7.2,"","C"],[25.0,36.1,"O","O"],[50.0,-7.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[3,5,1],[5,6,2],[5,7,1]]},{"n":"Leucin","c":"Aminosyre","d":"Forgrenet; vigtig for mTOR-signalering.","f":"C6H13NO2","a":[[-50.0,-18.3,"","C"],[-31.6,-3.0,"","C"],[-35.8,20.6,"","C"],[-9.2,-11.2,"","C"],[9.2,4.1,"","C"],[5.1,27.7,"NH₂","N"],[31.6,-4.1,"","C"],[35.8,-27.7,"O","O"],[50.0,11.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,2],[6,8,1]]},{"n":"Isoleucin","c":"Aminosyre","d":"Forgrenet; essentiel.","f":"C6H13NO2","a":[[50.0,-20.4,"","C"],[40.6,5.7,"","C"],[13.2,10.6,"","C"],[3.8,36.8,"","C"],[-4.7,-10.6,"","C"],[4.7,-36.8,"NH₂","N"],[-32.1,-5.7,"","C"],[-41.5,20.4,"O","O"],[-50.0,-26.9,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[2,4,1],[4,5,1],[4,6,1],[6,7,2],[6,8,1]]},{"n":"Prolin","c":"Aminosyre","d":"Ringstruktur; knæk i helixer.","f":"C5H9NO2","a":[[50.0,28.5,"OH","O"],[33.5,0.0,"","C"],[50.0,-28.5,"O","O"],[0.6,0.0,"","C"],[-18.7,-26.6,"","C"],[-50.0,-16.5,"","C"],[-50.0,16.5,"","C"],[-18.7,26.6,"NH","N"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,3,1]]},{"n":"Fenylalanin","c":"Aminosyre","d":"Aromatisk; præcursor for tyrosin.","f":"C9H11NO2","a":[[-13.5,-20.8,"NH₂","N"],[-18.3,-2.5,"","C"],[-4.8,10.8,"","C"],[13.5,5.8,"","C"],[26.9,19.1,"","C"],[45.2,14.1,"","C"],[50.0,-4.2,"","C"],[36.5,-17.5,"","C"],[18.3,-12.5,"","C"],[-36.5,2.5,"","C"],[-41.3,20.8,"O","O"],[-50.0,-10.8,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[1,9,1],[9,10,2],[9,11,1],[8,3,1]]},{"n":"Tyrosin","c":"Aminosyre","d":"Kan fosforyleres; signalering.","f":"C9H11NO3","a":[[-18.8,-17.6,"NH₂","N"],[-23.4,-2.2,"","C"],[-12.5,9.5,"","C"],[3.1,5.9,"","C"],[14.1,17.6,"","C"],[29.7,13.9,"","C"],[34.4,-1.4,"","C"],[50.0,-5.0,"OH","O"],[23.4,-13.1,"","C"],[7.8,-9.5,"","C"],[-39.0,1.4,"","C"],[-43.7,16.8,"O","O"],[-50.0,-10.3,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[6,8,1],[8,9,1],[1,10,1],[10,11,2],[10,12,1],[9,3,1]]},{"n":"Tryptofan","c":"Aminosyre","d":"Præcursor for serotonin og melatonin.","f":"C11H12N2O2","a":[[-23.4,17.5,"NH₂","N"],[-22.8,1.8,"","C"],[-8.9,-5.6,"","C"],[4.4,2.8,"","C"],[5.5,18.5,"","C"],[20.7,22.3,"NH","N"],[29.1,9.0,"","C"],[44.6,6.3,"","C"],[50.0,-8.5,"","C"],[39.9,-20.5,"","C"],[24.4,-17.8,"","C"],[19.0,-3.1,"","C"],[-36.1,-6.6,"","C"],[-35.5,-22.3,"O","O"],[-50.0,0.7,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[10,11,1],[1,12,1],[12,13,2],[12,14,1],[11,3,1],[11,6,1]]},{"n":"Serin","c":"Aminosyre","d":"Fosforyleringssite; aktivt center i hydrolaser.","f":"C3H7NO3","a":[[6.5,33.3,"NH₂","N"],[0.0,4.4,"","C"],[21.8,-15.6,"","C"],[50.0,-6.8,"OH","O"],[-28.2,-4.4,"","C"],[-34.7,-33.3,"O","O"],[-50.0,15.6,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[1,4,1],[4,5,2],[4,6,1]]},{"n":"Threonin","c":"Aminosyre","d":"Kan O-glycosyleres.","f":"C4H9NO3","a":[[-50.0,7.2,"","C"],[-25.0,-7.2,"","C"],[-25.0,-36.1,"OH","O"],[0.0,7.2,"","C"],[0.0,36.1,"NH₂","N"],[25.0,-7.2,"","C"],[25.0,-36.1,"O","O"],[50.0,7.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[3,5,1],[5,6,2],[5,7,1]]},{"n":"Cystein","c":"Aminosyre","d":"Disulfidbroer; redox.","f":"C3H7NO2S","a":[[6.5,33.3,"NH₂","N"],[0.0,4.4,"","C"],[21.8,-15.6,"","C"],[50.0,-6.8,"SH","S"],[-28.2,-4.4,"","C"],[-34.7,-33.3,"O","O"],[-50.0,15.6,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[1,4,1],[4,5,2],[4,6,1]]},{"n":"Methionin","c":"Aminosyre","d":"Startkodon; methyl-donor via SAM.","f":"C5H11NO2S","a":[[-50.0,0.6,"","C"],[-32.8,-8.1,"S","S"],[-16.7,2.5,"","C"],[0.5,-6.2,"","C"],[16.7,4.3,"","C"],[15.6,23.6,"NH₂","N"],[33.9,-4.3,"","C"],[35.0,-23.6,"O","O"],[50.0,6.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,2],[6,8,1]]},{"n":"Lysin","c":"Aminosyre","d":"Positivt ladet; acetylering og ubiquitinering.","f":"C6H14N2O2","a":[[-50.0,-4.6,"NH₂","N"],[-35.8,3.7,"","C"],[-21.4,-4.5,"","C"],[-7.2,3.9,"","C"],[7.2,-4.3,"","C"],[21.4,4.1,"","C"],[21.3,20.6,"NH₂","N"],[35.8,-4.1,"","C"],[35.9,-20.6,"O","O"],[50.0,4.3,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[5,7,1],[7,8,2],[7,9,1]]},{"n":"Arginin","c":"Aminosyre","d":"Guanidinium; præcursor for NO.","f":"C6H14N4O2","a":[[-50.0,-6.9,"NH₂","N"],[-37.8,0.8,"","C"],[-38.4,15.2,"NH₂","N"],[-25.0,-5.9,"N","N"],[-12.8,1.8,"","C"],[-0.0,-4.9,"","C"],[12.2,2.8,"","C"],[25.0,-3.9,"","C"],[25.6,-18.3,"NH₂","N"],[37.2,3.9,"","C"],[36.6,18.3,"O","O"],[50.0,-2.8,"OH","O"]],"b":[[0,1,1],[1,2,1],[1,3,2],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[7,9,1],[9,10,2],[9,11,1]]},{"n":"Histidin","c":"Aminosyre","d":"Imidazolring; katalytisk base.","f":"C6H9N3O2","a":[[-11.4,-22.3,"NH₂","N"],[-16.2,-2.8,"","C"],[-1.8,11.2,"","C"],[17.5,5.7,"","C"],[33.3,18.1,"","C"],[50.0,6.8,"NH","N"],[44.5,-12.5,"","C"],[24.4,-13.2,"N","N"],[-35.6,2.8,"","C"],[-40.4,22.3,"O","O"],[-50.0,-11.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[1,8,1],[8,9,2],[8,10,1],[7,3,1]]},{"n":"Aspartat","c":"Aminosyre","d":"Sur; del af aspartatproteaser.","f":"C4H5NO4-2","a":[[-5.1,27.7,"NH₂","N"],[-9.2,4.1,"","C"],[9.2,-11.2,"","C"],[31.6,-3.0,"","C"],[35.8,20.6,"O","O"],[50.0,-18.3,"O−","O"],[-31.6,-4.1,"","C"],[-35.8,-27.7,"O","O"],[-50.0,11.2,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[1,6,1],[6,7,2],[6,8,1]]},{"n":"Glutamat","c":"Aminosyre","d":"Exciterende neurotransmitter; sur.","f":"C5H8NO4-","a":[[17.7,24.5,"NH₃+","N"],[16.7,5.2,"","C"],[-0.5,-3.5,"","C"],[-16.7,7.0,"","C"],[-33.8,-1.8,"","C"],[-34.8,-21.1,"O","O"],[-50.0,8.7,"O−","O"],[32.8,-5.2,"","C"],[31.8,-24.5,"O","O"],[50.0,3.5,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,2],[4,6,1],[1,7,1],[7,8,2],[7,9,1]]},{"n":"Asparagin","c":"Aminosyre","d":"Amid; N-glycosyleringssite.","f":"C4H8N2O3","a":[[50.0,-18.3,"NH₂","N"],[31.6,-3.0,"","C"],[35.8,20.6,"O","O"],[9.2,-11.2,"","C"],[-9.2,4.1,"","C"],[-5.1,27.7,"NH₂","N"],[-31.6,-4.1,"","C"],[-35.8,-27.7,"O","O"],[-50.0,11.2,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,2],[6,8,1]]},{"n":"Glutamin","c":"Aminosyre","d":"Kulstof- og nitrogenkilde for celler.","f":"C5H10N2O3","a":[[50.0,-8.7,"NH₂","N"],[33.8,1.8,"","C"],[34.8,21.1,"O","O"],[16.7,-7.0,"","C"],[0.5,3.5,"","C"],[-16.7,-5.2,"","C"],[-17.7,-24.5,"NH₂","N"],[-32.8,5.2,"","C"],[-31.8,24.5,"O","O"],[-50.0,-3.5,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[5,7,1],[7,8,2],[7,9,1]]},{"n":"Urea","c":"Metabolit","d":"Nitrogenaffald fra ureacyklus.","f":"CH4N2O","a":[[50.0,-43.3,"NH₂","N"],[-0.0,-14.4,"","C"],[-50.0,-43.3,"NH₂","N"],[-0.0,43.3,"O","O"]],"b":[[0,1,1],[1,2,1],[1,3,2]]},{"n":"Kreatin","c":"Metabolit","d":"Fosfokreatin-buffer i muskel.","f":"C4H8N3O2-","a":[[35.1,-31.0,"","C"],[17.6,-12.3,"N","N"],[-7.4,-18.1,"","C"],[-25.0,0.6,"","C"],[-17.6,25.2,"O","O"],[-50.0,-5.3,"O−","O"],[25.0,12.3,"","C"],[7.4,31.0,"NH₂","N"],[50.0,18.1,"NH","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[1,6,1],[6,7,1],[6,8,2]]},{"n":"β-hydroxybutyrat","c":"Metabolit","d":"Ketonlegeme fra fedtforbrænding.","f":"C4H7O3-","a":[[-50.0,21.7,"","C"],[-25.0,7.2,"","C"],[-25.0,-21.7,"OH","O"],[0.0,21.7,"","C"],[25.0,7.2,"","C"],[25.0,-21.7,"O","O"],[50.0,21.7,"O−","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[4,5,2],[4,6,1]]},{"n":"Acetoacetat","c":"Metabolit","d":"Ketonlegeme.","f":"C4H5O3-","a":[[-50.0,21.7,"","C"],[-25.0,7.2,"","C"],[-25.0,-21.7,"O","O"],[0.0,21.7,"","C"],[25.0,7.2,"","C"],[25.0,-21.7,"O","O"],[50.0,21.7,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,2],[4,6,1]]},{"n":"Kolesterol","c":"Lipid","d":"Membranstivhed; præcursor for steroidhormoner.","f":"C27H46O","a":[[27.8,17.5,"","C"],[20.5,11.1,"","C"],[22.4,1.6,"","C"],[31.6,-1.5,"","C"],[33.5,-11.0,"","C"],[42.7,-14.1,"","C"],[44.6,-23.6,"","C"],[50.0,-7.7,"","C"],[11.3,14.2,"","C"],[8.4,23.5,"","C"],[-1.3,23.6,"","C"],[-4.4,14.4,"","C"],[3.4,8.6,"","C"],[2.3,-1.0,"","C"],[-6.6,-4.9,"","C"],[-14.4,0.9,"","C"],[-13.3,10.6,"","C"],[-21.0,16.4,"","C"],[-29.9,12.5,"","C"],[-31.1,2.9,"","C"],[-23.3,-2.9,"","C"],[-15.5,-8.7,"","C"],[-24.4,-12.5,"","C"],[-33.3,-16.4,"","C"],[-41.1,-10.6,"","C"],[-50.0,-14.4,"OH","O"],[-40.0,-1.0,"","C"],[11.8,3.7,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[5,7,1],[1,8,1],[8,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,1],[16,17,1],[17,18,1],[18,19,2],[19,20,1],[20,21,1],[20,22,1],[22,23,1],[23,24,1],[24,25,1],[24,26,1],[12,27,1],[12,8,1],[20,15,1],[16,11,1],[26,19,1]]},{"n":"Palmitinsyre","c":"Lipid","d":"Mættet fedtsyre, C16.","f":"C16H32O2","a":[[-50.0,3.3,"","C"],[-43.7,-0.1,"","C"],[-37.5,3.6,"","C"],[-31.2,0.1,"","C"],[-25.0,3.9,"","C"],[-18.7,0.4,"","C"],[-12.5,4.1,"","C"],[-6.2,0.7,"","C"],[0.0,4.4,"","C"],[6.3,0.9,"","C"],[12.5,4.7,"","C"],[18.8,1.2,"","C"],[25.0,4.9,"","C"],[31.3,1.5,"","C"],[37.5,5.2,"","C"],[43.8,1.7,"","C"],[44.0,-5.5,"O","O"],[50.0,5.5,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,2],[15,17,1]]},{"n":"Oliesyre","c":"Lipid","d":"Enkeltumættet fedtsyre, C18:1.","f":"C18H34O2","a":[[50.0,-14.0,"","C"],[42.6,-13.5,"","C"],[39.3,-6.9,"","C"],[31.9,-6.5,"","C"],[28.6,0.1,"","C"],[21.2,0.5,"","C"],[17.9,7.1,"","C"],[10.5,7.6,"","C"],[7.2,14.2,"","C"],[-0.2,14.6,"","C"],[-4.2,8.4,"","C"],[-11.6,8.8,"","C"],[-15.7,2.7,"","C"],[-23.1,3.1,"","C"],[-27.1,-3.1,"","C"],[-34.5,-2.7,"","C"],[-38.6,-8.8,"","C"],[-45.9,-8.4,"","C"],[-49.3,-1.8,"O","O"],[-50.0,-14.6,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,2],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,1],[16,17,1],[17,18,2],[17,19,1]]},{"n":"Arachidonsyre","c":"Lipid","d":"Præcursor for prostaglandiner.","f":"C20H32O2","a":[[46.3,-28.9,"","C"],[50.0,-19.7,"","C"],[43.8,-11.8,"","C"],[47.6,-2.5,"","C"],[41.4,5.3,"","C"],[45.1,14.6,"","C"],[39.0,22.5,"","C"],[29.1,21.1,"","C"],[22.9,28.9,"","C"],[13.1,27.5,"","C"],[9.3,18.3,"","C"],[-0.6,16.8,"","C"],[-4.3,7.6,"","C"],[1.9,-0.3,"","C"],[-1.9,-9.5,"","C"],[-11.8,-10.9,"","C"],[-17.9,-3.1,"","C"],[-27.8,-4.5,"","C"],[-34.0,3.4,"","C"],[-43.8,2.0,"","C"],[-47.6,-7.3,"O","O"],[-50.0,9.8,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,2],[6,7,1],[7,8,1],[8,9,2],[9,10,1],[10,11,1],[11,12,2],[12,13,1],[13,14,1],[14,15,2],[15,16,1],[16,17,1],[17,18,1],[18,19,1],[19,20,2],[19,21,1]]},{"n":"Ethanol","c":"Metabolit","d":"Alkohol; metaboliseres af ADH og ALDH.","f":"C2H6O","a":[[-50.0,14.4,"","C"],[0.0,-14.4,"","C"],[50.0,14.4,"OH","O"]],"b":[[0,1,1],[1,2,1]]},{"n":"Eddikesyre","c":"Metabolit","d":"Acetat; acetyl-enhed.","f":"C2H4O2","a":[[-50.0,43.3,"","C"],[0.0,14.4,"","C"],[0.0,-43.3,"O","O"],[50.0,43.3,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1]]},{"n":"Dopamin","c":"Signalstof","d":"Belønning og motorik; Parkinson.","f":"C8H11NO2","a":[[-50.0,-2.0,"NH₂","N"],[-32.1,-3.5,"","C"],[-21.8,11.2,"","C"],[-3.8,9.7,"","C"],[6.5,24.5,"","C"],[24.4,22.9,"","C"],[32.1,6.6,"","C"],[50.0,5.1,"OH","O"],[21.8,-8.2,"","C"],[29.4,-24.5,"OH","O"],[3.8,-6.6,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[6,8,1],[8,9,1],[8,10,1],[10,3,1]]},{"n":"Serotonin","c":"Signalstof","d":"Humør, søvn, tarmmotilitet.","f":"C10H12N2O","a":[[-50.0,-17.8,"NH₂","N"],[-37.0,-4.9,"","C"],[-19.3,-9.7,"","C"],[-6.3,3.2,"","C"],[-9.1,21.4,"","C"],[7.3,29.6,"NH","N"],[20.2,16.6,"","C"],[38.5,17.5,"","C"],[48.4,2.1,"","C"],[40.1,-14.2,"","C"],[50.0,-29.6,"OH","O"],[21.8,-15.1,"","C"],[11.8,0.3,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[9,11,1],[11,12,1],[12,3,1],[12,6,1]]},{"n":"Adrenalin","c":"Signalstof","d":"Fight-or-flight; β-adrenerge receptorer.","f":"C9H13NO3","a":[[-50.0,-14.0,"","C"],[-40.1,-1.1,"NH","N"],[-24.1,-3.2,"","C"],[-14.2,9.6,"","C"],[-20.4,24.6,"OH","O"],[1.8,7.5,"","C"],[11.7,20.3,"","C"],[27.7,18.2,"","C"],[33.9,3.2,"","C"],[50.0,1.1,"OH","O"],[24.1,-9.6,"","C"],[30.3,-24.6,"OH","O"],[8.0,-7.5,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[3,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[8,10,1],[10,11,1],[10,12,1],[12,5,1]]},{"n":"Melatonin","c":"Signalstof","d":"Døgnrytme fra pinealkirtlen.","f":"C12H16N2O3","a":[[27.6,35.3,"","C"],[35.1,20.4,"O","O"],[25.9,6.5,"","C"],[9.2,7.5,"","C"],[0.0,-6.5,"","C"],[7.5,-21.4,"","C"],[24.1,-22.4,"","C"],[33.3,-8.5,"","C"],[50.0,-9.5,"OH","O"],[-1.8,-35.3,"","C"],[-18.4,-34.3,"","C"],[-25.9,-19.4,"NH","N"],[-16.7,-5.4,"","C"],[-24.1,9.5,"","C"],[-40.8,10.5,"","C"],[-50.0,-3.4,"O","O"],[-48.2,25.5,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[5,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,2],[14,16,1],[7,2,1],[12,4,1]]},{"n":"Acetylcholin","c":"Signalstof","d":"Neuromuskulær transmitter.","f":"C7H16NO2+","a":[[-50.0,10.9,"","C"],[-33.3,1.3,"","C"],[-33.3,-18.0,"O","O"],[-16.7,10.9,"O","O"],[0.0,1.3,"","C"],[16.7,10.9,"","C"],[33.3,1.3,"N+","N"],[43.0,18.0,"","C"],[23.7,-15.4,"","C"],[50.0,-8.3,"","C"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[6,8,1],[6,9,1]]},{"n":"GABA","c":"Signalstof","d":"Inhibitorisk neurotransmitter.","f":"C4H8NO2-","a":[[-50.0,0.6,"NH₂","N"],[-30.5,13.4,"","C"],[-9.7,2.9,"","C"],[9.7,15.7,"","C"],[30.5,5.2,"","C"],[31.9,-18.0,"O","O"],[50.0,18.0,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,2],[4,6,1]]},{"n":"Vitamin C (ascorbinsyre)","c":"Vitamin","d":"Antioxidant; kofaktor for hydroxylaser.","f":"C6H8O6","a":[[-50.0,-3.8,"OH","O"],[-30.3,-6.2,"","C"],[-18.4,9.7,"","C"],[-26.2,27.9,"OH","O"],[1.2,7.4,"","C"],[14.7,21.9,"O","O"],[32.7,13.6,"","C"],[50.0,23.2,"O","O"],[30.3,-6.1,"","C"],[44.9,-19.6,"OH","O"],[10.9,-9.9,"","C"],[2.6,-27.9,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[2,4,1],[4,5,1],[5,6,1],[6,7,2],[6,8,1],[8,9,1],[8,10,2],[10,11,1],[10,4,1]]},{"n":"Koffein","c":"Alkaloid","d":"Adenosinreceptor-antagonist.","f":"C8H10N4O2","a":[[50.0,19.5,"","C"],[36.4,2.5,"N","N"],[42.1,-18.5,"","C"],[23.9,-30.5,"N","N"],[6.9,-16.9,"","C"],[14.6,3.5,"","C"],[0.8,20.4,"","C"],[8.5,40.8,"O","O"],[-20.8,16.9,"N","N"],[-34.6,33.8,"","C"],[-28.5,-3.5,"","C"],[-50.0,-7.0,"O","O"],[-14.7,-20.4,"N","N"],[-22.4,-40.8,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,2],[6,8,1],[8,9,1],[8,10,1],[10,11,2],[10,12,1],[12,13,1],[5,1,1],[12,4,1]]},{"n":"Urinsyre","c":"Metabolit","d":"Endeprodukt af purinnedbrydning; gout.","f":"C5H4N4O2","a":[[-50.0,-26.4,"O","O"],[-27.9,-18.3,"","C"],[-23.9,4.9,"NH","N"],[-1.8,13.0,"","C"],[2.3,36.2,"O","O"],[16.3,-2.0,"","C"],[39.6,1.3,"NH","N"],[50.0,-19.8,"","C"],[33.1,-36.2,"N","N"],[12.3,-25.2,"","C"],[-9.8,-33.4,"NH","N"]],"b":[[0,1,2],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[10,1,1],[9,5,1]]}];
+const ELCOL={O:"#b23a2f",N:"#1f4e9c",S:"#9a7b0a",P:"#c2622a",F:"#2f8f4e",Cl:"#2f8f4e",Br:"#8b3a1f",I:"#6a3d9a"};
+function molPrep(m){
+  if(m.__p)return m.__p;
+  const L=m.b.map(b=>Math.hypot(m.a[b[1]][0]-m.a[b[0]][0],m.a[b[1]][1]-m.a[b[0]][1])).sort((x,y)=>x-y);
+  const med=L[L.length>>1]||1;
+  m.__p=m.a.map(a=>[a[0]/med,a[1]/med,a[2],a[3]]);
+  return m.__p;
+}
+function molExtent(m){let r=0.5;molPrep(m).forEach(a=>{r=Math.max(r,Math.hypot(a[0],a[1])+(a[2]?0.5:0))});return r}
+/* skeletal formula: kulstofatomer er hjørner uden bogstav, heteroatomer får symbol + H.
+   Alle afstande er i bindinglængder (1 = én C–C-binding), så bogstaver og streger følger tætheden. */
+function MOLSVG(m,k=1){
+  const atoms=molPrep(m),out=[];
+  const seg=(x1,y1,x2,y2,w=0.085)=>{out.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#1d1d1f" stroke-width="${w*k}" stroke-linecap="round"/>`)};
+  m.b.forEach(b=>{
+    const a=atoms[b[0]],c=atoms[b[1]],o=b[2];
+    let x1=a[0],y1=a[1],x2=c[0],y2=c[1];
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+    const p1=a[2]?Math.min(0.3,L*0.24):0,p2=c[2]?Math.min(0.3,L*0.24):0;
+    x1+=ux*p1;y1+=uy*p1;x2-=ux*p2;y2-=uy*p2;
+    const px=-uy,py=ux;
+    const line=off=>seg(x1+px*off,y1+py*off,x2+px*off,y2+py*off);
+    if(o<=1)line(0);
+    else if(o===2){line(-0.11);line(0.11)}
+    else {line(0);line(-0.18);line(0.18)}
+  });
+  atoms.forEach(a=>{
+    if(!a[2])return;
+    const col=ELCOL[a[3]]||"#1d1d1f";
+    out.push(`<text x="${a[0].toFixed(2)}" y="${a[1].toFixed(2)}" font-size="0.46" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${col}" stroke="#fff" stroke-width="${(0.14*k).toFixed(3)}" paint-order="stroke" stroke-linejoin="round">${a[2]}</text>`);
+  });
+  return out.join("");
+}
+function molThumb(m){const e=molExtent(m)+0.35;return `<svg viewBox="${-e} ${-e} ${2*e} ${2*e}">${MOLSVG(m,3)}</svg>`}
+function fitScale(m,target){return target/(molExtent(m)*2)}
+const MOLCATS=[...new Set(MOLDATA.map(m=>m.c))];
+
+
 function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
-const EXT={cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32};
+const EXT={cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32,mol:46};
 function drawLabel(it){
   if(!it.label)return null;
-  const t=el("text",{x:it.x,y:it.y+(EXT[it.type]||50)*it.s+22,"text-anchor":"middle","font-size":17,"font-family":"system-ui,sans-serif",fill:it.labColor||"#3a3a44",opacity:.95,"font-weight":600});
+  const off=(it.type==="mol"?molExtent(MOLDATA[it.mi])*0.96:(EXT[it.type]||50))*it.s+22;
+  const t=el("text",{x:it.x,y:it.y+off,"text-anchor":"middle","font-size":17,"font-family":"system-ui,sans-serif",fill:it.labColor||"#3a3a44",opacity:.95,"font-weight":600});
   t.textContent=it.label;return t;
 }
 function drawItem(it){
   const g=el("g",{transform:`translate(${it.x} ${it.y}) scale(${it.s})`,opacity:it.o??1});
   const inner=el("g");
-  inner.innerHTML="<g>"+PR[it.type].draw()+"</g>";
+  if(it.type==="mol"&&MOLDATA[it.mi]){inner.innerHTML=MOLSVG(MOLDATA[it.mi]);}
+  else if(PR[it.type]){inner.innerHTML="<g>"+PR[it.type].draw()+"</g>";}
   g.appendChild(inner);
   return g;
 }
@@ -216,7 +276,7 @@ function render(){
   const bg=el("rect",{x:0,y:0,width:1000,height:700,fill:"#ffffff"});stage.appendChild(bg);
   items.forEach(it=>{
     const g=drawItem(it);g.dataset.id=it.id;
-    if(it.id===sel){const b=el("rect",{x:-58,y:-58,width:116,height:116,fill:"none",stroke:"#2383e2","stroke-width":1.6,"stroke-dasharray":"5 4",rx:6});g.appendChild(b);}
+    if(it.id===sel){const e=(it.type==="mol"?molExtent(MOLDATA[it.mi]):58/it.s)+10/it.s;const b=el("rect",{x:-e,y:-e,width:e*2,height:e*2,fill:"none",stroke:"#2383e2","stroke-width":1.4/it.s,"stroke-dasharray":`${5/it.s} ${4/it.s}`,rx:6/it.s});g.appendChild(b);}
     stage.appendChild(g);
     const lb=drawLabel(it);if(lb)stage.appendChild(lb);
   });
@@ -224,17 +284,74 @@ function render(){
 }
 function buildPalette(){
   palette.innerHTML="";
-  const h=document.createElement("h2");
-  palette.appendChild(h);
-  (mode==="cell"?CELL_ORDER:MOL_ORDER).forEach(k=>{
+  palette.classList.toggle("mols",mode==="molecule");
+  if(mode==="molecule"){
+    const search=document.createElement("input");
+    search.type="search";search.className="psearch";search.placeholder="Søg molekyle…";search.id="psearch";
+    palette.appendChild(search);
+    const list=document.createElement("div");list.id="mlist";palette.appendChild(list);
+    const fill=q=>{
+      list.innerHTML="";
+      let n=0;
+      MOLCATS.forEach(cat=>{
+        const hits=MOLDATA.map((m,i)=>({m,i})).filter(({m})=>m.c===cat&&(!q||m.n.toLowerCase().includes(q)||m.d.toLowerCase().includes(q)||m.f.toLowerCase()===q));
+        if(!hits.length)return;
+        const h=document.createElement("h2");h.textContent=cat;list.appendChild(h);
+        hits.forEach(({m,i})=>{
+          const d=document.createElement("div");d.className="pitem molitem";d.dataset.t="mol";d.title=m.f+" — "+m.d;
+          d.innerHTML=`<svg viewBox="-70 -70 140 140">${molThumb(m)}</svg><span>${m.n}</span>`;
+          d.onclick=()=>addMol(i);
+          list.appendChild(d);n++;
+        });
+      });
+      if(!n)list.innerHTML='<p class="hint" style="padding:8px">Ingen molekyler matcher.</p>';
+    };
+    fill("");
+    search.oninput=e=>fill(e.target.value.trim().toLowerCase());
+    const h=document.createElement("h2");h.textContent="Figurer";palette.appendChild(h);
+    const row=document.createElement("div");row.className="prow";palette.appendChild(row);
+    MOL_ORDER.forEach(k=>{
+      const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
+      d.innerHTML=`<svg viewBox="-70 -70 140 140">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
+      d.onclick=()=>add(k);row.appendChild(d);
+    });
+    return;
+  }
+  const h=document.createElement("h2");h.textContent="";palette.appendChild(h);
+  CELL_ORDER.forEach(k=>{
     const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
     d.innerHTML=`<svg viewBox="-70 -70 140 140">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
     d.onclick=()=>add(k);
     palette.appendChild(d);
   });
 }
+function addMol(i){
+  const m=MOLDATA[i],e=molExtent(m);
+  const sc=22;
+  const p=freeSpot(e*sc*2,e*sc*2);
+  const it={id:uid++,type:"mol",mi:i,x:Math.round(p.x),y:Math.round(p.y),s:sc,label:"",o:1};
+  items.push(it);sel=it.id;render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
+function box(it){
+  const e=it.type==="mol"?molExtent(MOLDATA[it.mi]):(EXT[it.type]||50);
+  return {x:it.x-e*it.s,y:it.y-e*it.s,w:2*e*it.s,h:2*e*it.s};
+}
+function freeSpot(w,h){
+  const cands=[];
+  for(let y=140;y<=600;y+=90)for(let x=140;x<=880;x+=110)cands.push({x,y});
+  for(let i=cands.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cands[i],cands[j]]=[cands[j],cands[i]];}
+  for(const c of cands){
+    const r={x:c.x-w/2,y:c.y-h/2,w,h};
+    const hit=items.some(it=>{const b=box(it);return !(r.x+w<b.x||b.x+b.w<r.x||r.y+h<b.y||b.y+b.h<r.y)});
+    if(!hit)return c;
+  }
+  return {x:120+Math.random()*760,y:120+Math.random()*460};
+}
 function add(type){
-  const it={id:uid++,type,x:380+Math.random()*240,y:240+Math.random()*200,s:type==="cell"?1.7:1.1,label:"",o:1};
+  const s=type==="cell"?1.7:1.1,e=(EXT[type]||50)*s*2;
+  const p=freeSpot(e,e);
+  const it={id:uid++,type,x:Math.round(p.x),y:Math.round(p.y),s,label:"",o:1};
   items.push(it);sel=it.id;render();scheduleSave();
   if(innerWidth<760)panel.classList.add("open");
 }
@@ -255,29 +372,36 @@ stage.addEventListener("pointerup",()=>{if(drag){drag=null;scheduleSave();}});
 function toSvg(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*700};}
 function syncPanel(){
   const it=items.find(i=>i.id===sel);
-  if(!it){panel.innerHTML=`<label>Ingen valgt</label><p class="hint">Tryk på et element i paletten for at sætte det ind. Træk i figuren for at flytte den. Vælg den for at ændre navn, farve og størrelse.</p><p class="hint"><b>Eksport:</b> PNG gemmer et billede, SVG gemmer vektoren — begge downloades som fil. Tegningen gemmes automatisk på denne enhed.</p>`;return;}
+  if(!it){panel.innerHTML=`<label>Ingen valgt</label><p class="hint">Vælg et molekyle i listen til venstre — eller en figur under “Figurer”. Træk i tegningen for at flytte den. Vælg den for at ændre navn og størrelse.</p><p class="hint"><b>Database:</b> ${MOLDATA.length} kendte biomolekyler, tegnet som skeletal formula (bond-line). C-atomer er hjørner, heteroatomer står med symbol.</p><p class="hint"><b>Eksport:</b> PNG gemmer et billede, SVG gemmer vektoren. Tegningen gemmes automatisk på denne enhed.</p>`;return;}
+  const isMol=it.type==="mol",m=isMol?MOLDATA[it.mi]:null;
   panel.innerHTML=`
+    ${isMol?`<div class="molhead"><b>${m.n}</b><p class="molmeta">${m.c} · ${m.f}</p><p>${m.d}</p></div>`:""}
     <label>Navn på figuren</label>
-    <input type="text" id="fLab" value="${(it.label||"").replace(/"/g,"&quot;")}" placeholder="fx Mitokondrie">
+    <input type="text" id="fLab" value="${(it.label||"").replace(/"/g,"&quot;")}" placeholder="${isMol?m.n.split(" (")[0]:"fx Mitokondrie"}">
     <label>Størrelse</label>
-    <input type="range" id="fSize" min="0.3" max="3.5" step="0.05" value="${it.s}">
-    <label>Markør (prik)</label>
+    <input type="range" id="fSize" min="0.3" max="4" step="0.05" value="${it.s}">
+    ${isMol?"":`<label>Markør (prik)</label>
     <div class="swatches">${[["#2383e2","Blå"],["#d9684a","Rød"],["#4f9c5c","Grøn"],["#8d6bb8","Lilla"],["#3a3a44","Sort"]].map(([c])=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
     <label>Type</label>
-    <select id="fType">${(mode==="cell"?CELL_ORDER:MOL_ORDER).map(k=>`<option value="${k}" ${k===it.type?"selected":""}>${PR[k].label}</option>`).join("")}</select>
+    <select id="fType">${(mode==="cell"?CELL_ORDER:MOL_ORDER).map(k=>`<option value="${k}" ${k===it.type?"selected":""}>${PR[k].label}</option>`).join("")}</select>`}
     <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDup">Kopiér</button><button class="btn" id="fDel">Slet</button></div>`;
   panel.querySelector("#fLab").oninput=e=>{it.label=e.target.value;render();scheduleSave();};
   panel.querySelector("#fSize").oninput=e=>{it.s=+e.target.value;render();scheduleSave();};
   panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
-  panel.querySelector("#fType").onchange=e=>{it.type=e.target.value;render();scheduleSave();};
+  const ft=panel.querySelector("#fType");if(ft)ft.onchange=e=>{it.type=e.target.value;render();scheduleSave();};
   panel.querySelector("#fDel").onclick=()=>{items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
   panel.querySelector("#fDup").onclick=()=>{const c={...it,id:uid++,x:it.x+26,y:it.y+26};items.push(c);sel=c.id;render();scheduleSave();};
 }
 document.getElementById("modeSeg").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(mode===b.dataset.mode)return;
+  scenes[mode]=items;
   mode=b.dataset.mode;
+  items=scenes[mode]||[];
   [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x===b));
-  buildPalette();scheduleSave();
+  sel=null;
+  if(!items.length)seedMode(mode);
+  buildPalette();render();scheduleSave();
 };
 function svgString(){
   const inner=items.map(it=>{const g=drawItem(it);const lb=drawLabel(it);return g.outerHTML+(lb?lb.outerHTML:"");}).join("");
@@ -301,23 +425,41 @@ document.getElementById("btnPng").onclick=()=>{
   img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(s)));
 };
 document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Downloadet: bio-atlas.svg");};
-document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,items},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
-document.getElementById("btnClear").onclick=()=>{items=[];sel=null;render();scheduleSave();};
+document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,scenes},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
+document.getElementById("btnClear").onclick=()=>{items=[];scenes[mode]=items;sel=null;render();scheduleSave();setStatus("Ryddet");};
 /* start scene */
+function seedMode(m){
+  items=[];sel=null;
+  if(m==="molecule"){
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Koffein")),x:250,y:170,s:26,label:"Koffein",o:1});
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Glukose")),x:720,y:180,s:24,label:"Glukose",o:1});
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("ATP")),x:250,y:520,s:20,label:"ATP",o:1});
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Glycin")),x:720,y:520,s:26,label:"Glycin",o:1});
+  }else{
+    items.push({id:uid++,type:"cell",x:300,y:330,s:2.1,label:"Eukaryot celle",labColor:"#3f6b58"});
+    items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitokondrie"});
+    items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Kerne"});
+  }
+  scenes[m]=items;
+}
 function seed(){
   items=[];uid=1;
   items.push({id:uid++,type:"cell",x:300,y:330,s:2.1,label:"Eukaryot celle",labColor:"#3f6b58"});
   items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitokondrie"});
   items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Kerne"});
+  scenes.cell=items;
   render();
 }
 /* start: læs lokal lagring først, ellers Rool-filen, ellers eksempel */
 function boot(saved,fromLocal){
-  if(saved&&Array.isArray(saved.items)){
+  if(saved&&Array.isArray(saved.items)&&!saved.scenes){saved={mode:saved.mode||"cell",scenes:{[saved.mode||"cell"]:saved.items}};}
+  if(saved&&saved.scenes){
     mode=saved.mode||"cell";
-    items=saved.items;
+    Object.keys(saved.scenes).forEach(k=>{scenes[k]=saved.scenes[k]||[]});
+    items=scenes[mode]||[];
     uid=items.length?Math.max(...items.map(i=>i.id))+1:1;
     [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
+    if(!items.length)seedMode(mode);
     buildPalette();render();
     if(fromLocal)setStatus("Indlæst fra denne enhed");
   }else{
@@ -325,7 +467,7 @@ function boot(saved,fromLocal){
   }
 }
 const localSaved=Store.read();
-if(localSaved&&Array.isArray(localSaved.items)){
+if(localSaved&&(Array.isArray(localSaved.items)||localSaved.scenes)){
   boot(localSaved,true);
 }else{
   fetch("scene.json").then(r=>r.ok?r.json():null).then(d=>boot(d||null)).catch(()=>boot(null));
