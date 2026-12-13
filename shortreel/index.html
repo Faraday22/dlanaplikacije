@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>Short Reel</title>
+<style>
+:root{color-scheme:light}
+:root[data-rool-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--rool-font,system-ui,sans-serif);background:var(--rool-background,#f7f7f5);color:var(--rool-foreground,#1d1d1f);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rool-border,#e5e5e3);background:var(--rool-card,#fff);flex-wrap:wrap}
+h1{font-size:14px;margin:0;font-weight:700}
+.btn{border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-card,#fff);color:inherit;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--rool-primary,#2383e2)}
+.btn.pri{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff);border-color:transparent}
+main{flex:1;display:flex;min-height:0}
+#left{width:210px;flex:none;border-right:1px solid var(--rool-border,#e5e5e3);overflow:auto;background:var(--rool-card,#fff);padding:10px}
+#left h2{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--rool-muted-foreground,#8a8a8e);margin:12px 0 6px}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px}
+.thumb{width:54px;height:96px;border-radius:6px;overflow:hidden;border:2px solid transparent;cursor:pointer;position:relative;background:#ddd;flex:none}
+.thumb canvas{width:100%;height:100%;display:block}
+.thumb.on{border-color:var(--rool-primary,#2383e2)}
+.thumb .no{position:absolute;left:3px;top:2px;font-size:9px;color:#fff;text-shadow:0 1px 2px #000;font-weight:700}
+#center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;min-width:0;background:var(--rool-subtle-foreground,#f2f2f0)}
+#view{max-height:100%;max-width:100%;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#000}
+#right{width:250px;flex:none;border-left:1px solid var(--rool-border,#e5e5e3);overflow:auto;padding:10px;background:var(--rool-card,#fff);font-size:12px}
+#right label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--rool-muted-foreground,#8a8a8e);margin:10px 0 4px}
+#right input[type=text],#right textarea,#right select,#right input[type=number]{width:100%;padding:6px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px}
+#right textarea{resize:vertical;min-height:54px}
+.pals{display:flex;gap:5px;flex-wrap:wrap}
+.pal{width:30px;height:30px;border-radius:7px;cursor:pointer;border:2px solid transparent}
+.pal.on{border-color:var(--rool-primary,#2383e2)}
+@media (max-width:820px){
+ main{flex-direction:column-reverse}
+ #left{width:auto;border-right:0;border-top:1px solid var(--rool-border,#e5e5e3);padding:6px;flex:none}
+ #left h2{display:none}
+ .thumbs{flex-wrap:nowrap;overflow-x:auto}
+ #right{width:auto;border-left:0;border-bottom:1px solid var(--rool-border,#e5e5e3);max-height:44%;}
+ #center{padding:6px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Short Reel</h1>
+  <span style="flex:1"></span>
+  <button class="btn" id="bPlay">▶ Afspil</button>
+  <button class="btn" id="bPng">Gem billede</button>
+  <button class="btn pri" id="bVid">Gem video</button>
+</header>
+<main>
+  <div id="left">
+    <h2>Klip</h2>
+    <div class="thumbs" id="thumbs"></div>
+    <button class="btn" id="bAdd" style="width:100%;margin-top:8px">+ Nyt klip</button>
+    <button class="btn" id="bDup" style="width:100%;margin-top:6px">Kopiér klip</button>
+    <button class="btn" id="bDel" style="width:100%;margin-top:6px">Slet klip</button>
+    <button class="btn" id="bSave" style="width:100%;margin-top:12px">Gem projekt</button>
+  </div>
+  <div id="center"><canvas id="view" width="1080" height="1920"></canvas></div>
+  <aside id="right"></aside>
+</main>
+<script>
+const W=1080,H=1920;
+const view=document.getElementById("view"), ctx=view.getContext("2d");
+const PALS=[
+ {n:"Midnat",bg:["#0d1117","#1b2733"],ink:"#f4f6f8",sub:"#b9c4d0",acc:["#f0a05a","#4e7fa8"]},
+ {n:"Papir",bg:["#f6f1e7","#e8dfcf"],ink:"#2c2620",sub:"#6b6055",acc:["#c9683f","#3f6b58"]},
+ {n:"Neon",bg:["#12021f","#2a0a3d"],ink:"#f6e9ff",sub:"#c9a6e6",acc:["#ff4fa3","#4fd0ff"]},
+ {n:"Hav",bg:["#06232e","#0d3f4a"],ink:"#eafaff",sub:"#a9cfd8",acc:["#6fd6c4","#3c86a8"]},
+ {n:"Sol",bg:["#fff3d6","#ffd9a0"],ink:"#3a2405",sub:"#7d5a22",acc:["#e2622f","#2f6f8f"]},
+];
+let frames=[],sel=0,uid=1,playing=false;
+
+/* ---------- lager: localStorage, med hukommelse som nødløsning ---------- */
+const Store=(()=>{
+  const KEY="short-reel:v1";
+  const canLS=(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return true;}catch(e){return false;}})();
+  let memory=null;
+  return{
+    read(){if(canLS){try{const raw=localStorage.getItem(KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}return memory;},
+    write(data){const raw=JSON.stringify(data);if(canLS){try{localStorage.setItem(KEY,raw);return{ok:true};}catch(e){return{ok:false,reason:"quota"};}}memory=data;return{ok:false,reason:"no-storage"};},
+    clear(){if(canLS)localStorage.removeItem(KEY);memory=null;}
+  };
+})();
+
+function download(name,blob){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function setStatus(msg){
+  let el=document.getElementById("status");
+  if(!el){
+    el=document.createElement("div");el.id="status";
+    el.style.cssText="position:fixed;left:14px;bottom:14px;font:12px system-ui;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99";
+    document.body.appendChild(el);
+  }
+  el.textContent=msg;el.style.opacity="1";
+  clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity="0",1800);
+}
+let saveTimer;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const r=Store.write({frames});
+    setStatus(r.ok?"Gemt":"Ikke gemt — download i stedet");
+  },400);
+}
+/* indsat foto -> komprimeret dataURL, max 1280 px, JPEG 0.7 */
+async function shrink(file,max=1280,quality=0.7){
+  const bitmap=await createImageBitmap(file);
+  const k=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+  const c=document.createElement("canvas");
+  c.width=Math.round(bitmap.width*k);c.height=Math.round(bitmap.height*k);
+  c.getContext("2d").drawImage(bitmap,0,0,c.width,c.height);
+  const out=c.toDataURL("image/jpeg",quality);
+  if(bitmap.close)bitmap.close();
+  return out;
+}
+function newFrame(){return {id:uid++,head:"Ny idé",sub:"Skriv en kort linje her",pal:0,img:null,dur:3,layout:"mid",anim:"op"};}
+function pal(f){return PALS[f.pal]||PALS[0];}
+/* deterministic pseudo random */
+function rnd(seed){let s=seed*9301+49297;return ()=>{s=(s*9301+49297)%233280;return s/233280;};}
+function drawBg(c,f,p){
+  const P=pal(f);
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,P.bg[0]);g.addColorStop(1,P.bg[1]);
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  const r=rnd(f.id*7+3);
+  c.save();
+  for(let i=0;i<4;i++){
+    const x=r()*W,y=r()*H,rad=260+r()*420,a=r()*Math.PI*2;
+    const col=P.acc[i%2];
+    const rg=c.createRadialGradient(x,y,0,x,y,rad);
+    rg.addColorStop(0,col+"55");rg.addColorStop(1,col+"00");
+    c.fillStyle=rg;c.globalAlpha=.55;
+    c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+  // slow zoom over the clip
+  const z=1+0.03*p;
+  c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
+  c.fillStyle=P.acc[0]+"18";c.beginPath();c.arc(W*0.78,H*0.2,180,0,Math.PI*2);c.fill();
+  c.restore();
+}
+function drawImage(c,f,P){
+  if(!f.img)return;
+  const im=imgCache[f.id];if(!im||!im.complete)return;
+  const s=Math.max(W/im.width,H/im.height);
+  const w=im.width*s,h=im.height*s;
+  c.save();c.globalAlpha=.62;c.drawImage(im,(W-w)/2,(H-h)/2,w,h);c.restore();
+  const g=c.createLinearGradient(0,H*0.35,0,H);g.addColorStop(0,P.bg[0]+"00");g.addColorStop(0.7,P.bg[0]+"cc");g.addColorStop(1,P.bg[0]);
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+}
+const imgCache={};
+function wrap(c,text,maxW){
+  const words=(text||"").split(/\s+/),lines=[];let line="";
+  for(const w of words){const t=line?line+" "+w:w;
+    if(c.measureText(t).width>maxW&&line){lines.push(line);line=w;}else line=t;}
+  if(line)lines.push(line);return lines;
+}
+function drawFrame(c,f,p){
+  const P=pal(f);
+  drawBg(c,f,p);
+  drawImage(c,f,P);
+  const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+  let ty=0,alpha=1;
+  if(f.anim==="op"){const e=ease(p*2.2);ty=(1-e)*60;alpha=e;}
+  else if(f.anim==="zoom"){alpha=ease(p*2);}
+  c.save();
+  c.globalAlpha=alpha;
+  const maxW=W*0.84;
+  c.textAlign="center";
+  const headSize=f.layout==="stor"?128:96;
+  c.font=`800 ${headSize}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+  const hl=wrap(c,f.head,maxW);
+  const subSize=54;
+  c.font=`500 ${subSize}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+  const sl=f.sub?wrap(c,f.sub,maxW*0.95):[];
+  const total=hl.length*headSize*1.08 + (sl.length? 28+sl.length*subSize*1.35:0);
+  let y;
+  if(f.layout==="top")y=H*0.24;
+  else if(f.layout==="bund")y=H*0.62;
+  else y=H/2-total/2+headSize*0.8;
+  y+=ty;
+  const accentY=y-headSize*0.95;
+  c.fillStyle=P.acc[0];c.fillRect(W/2-60,accentY,120,10);
+  c.fillStyle=P.ink;
+  c.font=`800 ${headSize}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+  hl.forEach(l=>{c.fillText(l,W/2,y);y+=headSize*1.08;});
+  if(sl.length){
+    y+=22;c.font=`500 ${subSize}px system-ui,-apple-system,"Segoe UI",sans-serif`;c.fillStyle=P.sub;
+    sl.forEach(l=>{c.fillText(l,W/2,y);y+=subSize*1.35;});
+  }
+  // brand mark bottom
+  c.globalAlpha=alpha*0.5;c.fillStyle=P.sub;c.font="600 30px system-ui,sans-serif";c.textAlign="left";
+  c.fillText("HUBBLEPLANE",72,H-72);
+  c.restore();
+}
+/* ---------- rendering & thumbnails ---------- */
+const thumbs=document.getElementById("thumbs");
+function renderThumbs(){
+  thumbs.innerHTML="";
+  frames.forEach((f,i)=>{
+    const d=document.createElement("div");d.className="thumb"+(i===sel?" on":"");
+    const c=document.createElement("canvas");c.width=108;c.height=192;
+    d.appendChild(c);
+    const n=document.createElement("div");n.className="no";n.textContent=i+1;d.appendChild(n);
+    d.onclick=()=>{sel=i;renderThumbs();buildPanel();drawStill();};
+    thumbs.appendChild(d);
+    const cc=c.getContext("2d");cc.save();cc.scale(108/W,192/H);
+    const g=cc.createLinearGradient(0,0,W,H);const P=pal(f);g.addColorStop(0,P.bg[0]);g.addColorStop(1,P.bg[1]);
+    cc.fillStyle=g;cc.fillRect(0,0,W,H);
+    cc.fillStyle=P.acc[0]+"55";cc.beginPath();cc.arc(W*0.2,H*0.25,320,0,7);cc.fill();
+    cc.fillStyle=P.ink;cc.font="800 92px system-ui";cc.textAlign="center";
+    cc.fillText((f.head||"").slice(0,18),W/2,H/2);
+    cc.restore();
+  });
+}
+function drawStill(){drawFrame(ctx,frames[sel],0.55);}
+/* ---------- panel ---------- */
+const right=document.getElementById("right");
+function buildPanel(){
+  const f=frames[sel];if(!f){right.innerHTML="";return;}
+  right.innerHTML=`
+   <label>Overskrift</label><textarea id="pHead">${f.head||""}</textarea>
+   <label>Undertekst</label><textarea id="pSub">${f.sub||""}</textarea>
+   <label>Farve</label>
+   <div class="pals">${PALS.map((p,i)=>`<div class="pal ${i===f.pal?"on":""}" data-pal="${i}" title="${p.n}" style="background:linear-gradient(135deg,${p.bg[1]},${p.acc[0]})"></div>`).join("")}</div>
+   <label>Placering</label>
+   <select id="pLay"><option value="top"${f.layout==="top"?" selected":""}>Øverst</option><option value="mid"${f.layout==="mid"?" selected":""}>Midt</option><option value="bund"${f.layout==="bund"?" selected":""}>Nederst</option></select>
+   <label>Animation</label>
+   <select id="pAnim"><option value="op"${f.anim==="op"?" selected":""}>Glid op</option><option value="zoom"${f.anim==="zoom"?" selected":""}>Tone ind</option></select>
+   <label>Varighed (sek.)</label><input type="number" id="pDur" min="1" max="15" step="0.5" value="${f.dur}">
+   <label>Eget billede</label>
+   <input type="file" id="pImg" accept="image/*" style="font-size:11px">
+   ${f.img?`<button class="btn" id="pImgDel" style="margin-top:6px">Fjern billede</button>`:""}
+   <p style="font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);line-height:1.4;margin-top:12px">Video downloades som .webm. Projektet gemmes automatisk på denne enhed.</p>`;
+  right.querySelector("#pHead").oninput=e=>{f.head=e.target.value;drawStill();scheduleSave();};
+  right.querySelector("#pSub").oninput=e=>{f.sub=e.target.value;drawStill();scheduleSave();};
+  right.querySelector("#pLay").onchange=e=>{f.layout=e.target.value;drawStill();renderThumbs();scheduleSave();};
+  right.querySelector("#pAnim").onchange=e=>{f.anim=e.target.value;scheduleSave();};
+  right.querySelector("#pDur").onchange=e=>{f.dur=Math.max(1,+e.target.value||3);scheduleSave();};
+  right.querySelectorAll("[data-pal]").forEach(d=>d.onclick=()=>{f.pal=+d.dataset.pal;buildPanel();drawStill();renderThumbs();scheduleSave();});
+  right.querySelector("#pImg").onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      f.img=await shrink(file);
+    }catch(err){
+      f.img=await new Promise(res=>{const rd=new FileReader();rd.onload=()=>res(rd.result);rd.readAsDataURL(file);});
+    }
+    const im=new Image();im.onload=()=>{imgCache[f.id]=im;drawStill();};im.src=f.img;
+    buildPanel();scheduleSave();
+    setStatus("Billede sat ind");
+  };
+  const del=right.querySelector("#pImgDel");
+  if(del)del.onclick=()=>{f.img=null;delete imgCache[f.id];buildPanel();drawStill();scheduleSave();};
+}
+/* ---------- playback ---------- */
+async function play(){
+  if(playing)return;playing=true;document.getElementById("bPlay").textContent="■ Stop";
+  const fps=30;
+  let i=sel;
+  while(playing&&i<frames.length){
+    const f=frames[i];const t0=performance.now();
+    if(f.img&&!imgCache[f.id]){const im=new Image();im.onload=()=>{};imgCache[f.id]=im;im.src=f.img;}
+    // preload next
+    const nx=frames[i+1];if(nx&&nx.img&&!imgCache[nx.id]){const im=new Image();imgCache[nx.id]=im;im.src=nx.img;}
+    await new Promise(res=>{
+      function step(){
+        if(!playing){res();return;}
+        const el=(performance.now()-t0)/1000;
+        const p=Math.min(1,el/f.dur);
+        drawFrame(ctx,f,p);
+        if(el>=f.dur)return res();
+        requestAnimationFrame(step);
+      }step();
+    });
+    i++;
+  }
+  playing=false;document.getElementById("bPlay").textContent="▶ Afspil";
+  drawStill();
+}
+document.getElementById("bPlay").onclick=()=>{if(playing){playing=false;}else{play();}};
+/* ---------- export ---------- */
+async function saveToRool(name,blob){
+  if(!(window.rool&&rool.openFile)){download(name,blob);setStatus("Downloadet: "+name);return;}
+  try{const r=await fetch(name,{method:"PUT",body:blob});if(!r.ok)throw new Error("HTTP "+r.status);
+    rool.openFile("/rool-drive/Applications/short-reel/"+name);
+    setStatus("Gemt i Rool: "+name);
+  }catch(e){download(name,blob);setStatus("Downloadet i stedet: "+name);}
+}
+document.getElementById("bPng").onclick=()=>{
+  drawFrame(ctx,frames[sel],0.6);
+  view.toBlob(b=>{download("reel-frame.png",b);setStatus("Downloadet: reel-frame.png");},"image/png");
+};
+document.getElementById("bVid").onclick=async()=>{
+  const stream=view.captureStream(30);
+  const rec=new MediaRecorder(stream,{mimeType:"video/webm;codecs=vp9",videoBitsPerSecond:6e6});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const done=new Promise(r=>rec.onstop=r);
+  rec.start();
+  playing=true;
+  for(const f of frames){
+    const t0=performance.now();
+    if(f.img&&!imgCache[f.id]){const im=new Image();imgCache[f.id]=im;im.src=f.img;}
+    await new Promise(res=>{(function step(){const el=(performance.now()-t0)/1000;
+      drawFrame(ctx,f,Math.min(1,el/f.dur));
+      if(el>=f.dur)return res();requestAnimationFrame(step);})();});
+  }
+  playing=false;rec.stop();await done;
+  const blob=new Blob(chunks,{type:"video/webm"});
+  download("reel.webm",blob);setStatus("Downloadet: reel.webm");
+  saveToRool("reel.webm",blob);
+};
+/* ---------- project ---------- */
+document.getElementById("bAdd").onclick=()=>{frames.push(newFrame());sel=frames.length-1;renderThumbs();buildPanel();drawStill();scheduleSave();};
+document.getElementById("bDup").onclick=()=>{const c=JSON.parse(JSON.stringify(frames[sel]));c.id=uid++;frames.splice(sel+1,0,c);sel++;renderThumbs();buildPanel();drawStill();scheduleSave();};
+document.getElementById("bDel").onclick=()=>{if(frames.length<2)return;frames.splice(sel,1);sel=Math.max(0,sel-1);renderThumbs();buildPanel();drawStill();scheduleSave();};
+document.getElementById("bSave").onclick=()=>{const blob=new Blob([JSON.stringify({frames},null,1)],{type:"application/json"});saveToRool("project.json",blob);};
+/* ---------- boot ---------- */
+function seed(){
+  frames=[
+   {id:uid++,head:"En idé er ikke nok",sub:"Den skal kunne forklares ved et bord",pal:0,img:null,dur:3,layout:"mid",anim:"op"},
+   {id:uid++,head:"Fire til seks mennesker",sub:"Et tema. En grund. Ingen tilfældighed",pal:3,img:null,dur:3,layout:"mid",anim:"zoom"},
+   {id:uid++,head:"HUBBLEPLANE",sub:"Det sociale netværk for banebrydere",pal:1,img:null,dur:3,layout:"bund",anim:"op"}
+  ];
+}
+function boot(d,fromLocal){
+  if(d&&Array.isArray(d.frames)&&d.frames.length){
+    frames=d.frames;uid=Math.max(...frames.map(f=>f.id))+1;
+    frames.forEach(f=>{if(f.img){const im=new Image();imgCache[f.id]=im;im.src=f.img;}});
+  }else seed();
+  renderThumbs();buildPanel();drawStill();
+  if(fromLocal)setStatus("Indlæst fra denne enhed");
+}
+const localSaved=Store.read();
+if(localSaved&&localSaved.frames&&localSaved.frames.length){
+  boot(localSaved,true);
+}else{
+  fetch("project.json").then(r=>r.ok?r.json():null).then(d=>boot(d)).catch(()=>boot(null));
+}
+</script>
+<script>
+/* PWA: service worker, så appen åbner uden net */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>Bio Atlas</title>
+<style>
+:root{color-scheme:light}
+:root[data-rool-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--rool-font,system-ui,sans-serif);background:var(--rool-background,#f7f7f5);color:var(--rool-foreground,#1d1d1f);display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rool-border,#e5e5e3);flex-wrap:wrap;background:var(--rool-card,#fff)}
+h1{font-size:14px;margin:0 6px 0 0;font-weight:700;letter-spacing:.02em}
+.seg{display:flex;border:1px solid var(--rool-border,#e5e5e3);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;color:inherit;padding:5px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+.seg button[aria-pressed=true]{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff)}
+.btn{border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-card,#fff);color:inherit;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--rool-primary,#2383e2)}
+.btn.pri{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff);border-color:transparent}
+main{flex:1;display:flex;min-height:0;flex-direction:row}
+#palette{width:132px;flex:none;border-right:1px solid var(--rool-border,#e5e5e3);overflow:auto;padding:8px;background:var(--rool-card,#fff)}
+#palette h2{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--rool-muted-foreground,#8a8a8e);margin:8px 4px 6px;font-weight:600}
+.pitem{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:11.5px;line-height:1.15;user-select:none}
+.pitem:hover{background:var(--rool-secondary,#f0f0ee)}
+.pitem svg{width:26px;height:26px;flex:none}
+#stageWrap{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--rool-subtle-foreground,#f2f2f0)}
+#stage{width:100%;height:100%;touch-action:none;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#panel{width:190px;flex:none;border-left:1px solid var(--rool-border,#e5e5e3);padding:10px;overflow:auto;background:var(--rool-card,#fff);font-size:12px}
+#panel label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--rool-muted-foreground,#8a8a8e);margin:10px 0 4px}
+#panel input[type=text],#panel select{width:100%;padding:6px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px}
+#panel input[type=range]{width:100%}
+.swatches{display:flex;gap:5px;flex-wrap:wrap}
+.sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);cursor:pointer}
+.hint{font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);line-height:1.45;margin-top:14px}
+.hint b{color:inherit}
+@media (max-width:760px){
+ main{flex-direction:column}
+ #palette{width:auto;border-right:0;border-bottom:1px solid var(--rool-border,#e5e5e3);display:flex;gap:4px;overflow-x:auto;padding:6px}
+ #palette h2{display:none}
+ .pitem{flex-direction:column;gap:2px;font-size:9.5px;min-width:62px;text-align:center;padding:4px}
+ #panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:46%;border-left:0;border-top:1px solid var(--rool-border,#e5e5e3);z-index:5;display:none;border-radius:12px 12px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16)}
+ #panel.open{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bio Atlas</h1>
+  <div class="seg" id="modeSeg">
+    <button data-mode="cell" aria-pressed="true">Celle</button>
+    <button data-mode="molecule" aria-pressed="false">Molekyle</button>
+  </div>
+  <span style="flex:1"></span>
+  <button class="btn" id="btnClear">Ryd</button>
+  <button class="btn" id="btnSave">Gem</button>
+  <button class="btn" id="btnPng">PNG</button>
+  <button class="btn" id="btnSvg">SVG</button>
+</header>
+<main>
+  <nav id="palette"></nav>
+  <div id="stageWrap">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"></svg>
+  </div>
+  <aside id="panel"></aside>
+</main>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const stage=document.getElementById("stage");
+const palette=document.getElementById("palette");
+const panel=document.getElementById("panel");
+let mode="cell", items=[], sel=null, uid=1;
+
+/* ---------- lager: localStorage, med hukommelse som nødløsning ---------- */
+const Store=(()=>{
+  const KEY="bio-atlas:v1";
+  const canLS=(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return true;}catch(e){return false;}})();
+  let memory=null;
+  return{
+    read(){if(canLS){try{const raw=localStorage.getItem(KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}return memory;},
+    write(data){const raw=JSON.stringify(data);if(canLS){try{localStorage.setItem(KEY,raw);return{ok:true};}catch(e){return{ok:false,reason:"quota"};}}memory=data;return{ok:false,reason:"no-storage"};},
+    clear(){if(canLS)localStorage.removeItem(KEY);memory=null;}
+  };
+})();
+
+/* ---------- download (virker på Android, iPhone og desktop) ---------- */
+function download(name,blob){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+/* ---------- statuslinje ---------- */
+function setStatus(msg){
+  let el=document.getElementById("status");
+  if(!el){
+    el=document.createElement("div");el.id="status";
+    el.style.cssText="position:fixed;left:14px;bottom:14px;font:12px system-ui;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99";
+    document.body.appendChild(el);
+  }
+  el.textContent=msg;el.style.opacity="1";
+  clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity="0",1800);
+}
+
+/* ---------- autogemning, 400 ms efter sidste ændring ---------- */
+let saveTimer;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const r=Store.write({mode,items});
+    setStatus(r.ok?"Gemt":(r.reason==="quota"?"Ikke gemt — download i stedet":"Ikke gemt — download i stedet"));
+  },400);
+}
+
+const C={membrane:"#5b8f7a",cyto:"#e7f0ea",nucleus:"#8d6bb8",mito:"#d9684a",chloro:"#4f9c5c",golgi:"#c9902f",er:"#7c8fb8",ribo:"#4a4a55",vac:"#6ba9cf",dna:"#3a6ea5",protein:"#b3583f",virus:"#a35c8e"};
+
+/* ---------- primitives: each returns inner svg markup in local coords, base 100 tall ---------- */
+const PR={
+ cell:{label:"Celle",draw:()=>`
+  <path d="M0 -100 C55 -104 104 -58 100 -2 C96 55 52 102 -2 100 C-58 98 -102 54 -100 -4 C-98 -60 -52 -96 0 -100Z" fill="${C.cyto}" stroke="${C.membrane}" stroke-width="7"/>
+  <path d="M0 -92 C50 -96 96 -54 92 -2 C88 50 48 94 -2 92 C-54 90 -94 50 -92 -4 C-90 -56 -48 -88 0 -92Z" fill="none" stroke="${C.membrane}" stroke-width="1.6" opacity=".55"/>
+  <g transform="translate(-14 -12)">${PR.nucleus.draw(70)}</g>
+  <g transform="translate(42 34) scale(.62)">${PR.mito.draw()}</g>
+  <g transform="translate(-46 46) scale(.5)">${PR.mito.draw()}</g>
+  <g transform="translate(34 -58) scale(.55)">${PR.er.draw()}</g>
+  <g transform="translate(-58 -46) scale(.42)">${PR.golgi.draw()}</g>
+  <g transform="translate(6 70) scale(.55)">${PR.vac.draw()}</g>`},
+ nucleus:{label:"Kerne",draw:(s=100)=>`
+  <circle r="${s/2}" fill="${C.nucleus}" opacity=".22"/>
+  <circle r="${s/2}" fill="none" stroke="${C.nucleus}" stroke-width="${s/28}"/>
+  <circle r="${s/2-s/7}" fill="none" stroke="${C.nucleus}" stroke-width="${s/60}" opacity=".6"/>
+  <circle r="${s/9}" fill="${C.nucleus}"/>
+  <g fill="${C.nucleus}" opacity=".55">${[...Array(7)].map((_,i)=>{const a=i*1.1,r=s*0.24;return `<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${(s/22).toFixed(1)}"/>`}).join("")}</g>`},
+ mito:{label:"Mitokondrie",draw:()=>`
+  <path d="M-50 0 C-50 -30 -18 -34 10 -30 C42 -26 52 -12 50 4 C48 24 26 32 -6 30 C-34 28 -50 22 -50 0Z" fill="${C.mito}" opacity=".9"/>
+  <g stroke="#fbe7e1" stroke-width="4" fill="none" opacity=".95">
+    <path d="M-38 -16 C-28 4 -22 16 -30 22"/><path d="M-22 -24 C-14 -2 -6 12 -12 26"/>
+    <path d="M-4 -28 C2 -8 10 8 6 24"/><path d="M14 -28 C20 -8 28 6 24 20"/>
+    <path d="M30 -22 C36 -8 42 2 38 14"/></g>`},
+ chloro:{label:"Kloroplast",draw:()=>`
+  <ellipse rx="50" ry="29" fill="${C.chloro}" opacity=".85" transform="rotate(-12)"/>
+  <g fill="#d9efd3" opacity=".9">${[...Array(11)].map((_,i)=>{const a=i*0.62,r=24;return `<ellipse cx="${(Math.cos(a)*r*1.5).toFixed(1)}" cy="${(Math.sin(a)*r*0.55+ (i%3-1)*7).toFixed(1)}" rx="9" ry="4"/>`}).join("")}</g>`},
+ golgi:{label:"Golgi",draw:()=>`
+  <g fill="none" stroke="${C.golgi}" stroke-width="9" stroke-linecap="round" opacity=".9">
+   <path d="M-46 -20 Q0 -38 44 -16"/><path d="M-50 -2 Q0 -22 48 2"/><path d="M-44 16 Q0 -2 42 20"/><path d="M-34 32 Q0 16 32 36"/></g>
+  <g fill="${C.golgi}" opacity=".75"><circle cx="-46" cy="42" r="7"/><circle cx="40" cy="46" r="5"/><circle cx="4" cy="48" r="4"/></g>`},
+ er:{label:"Endopl. retikulum",draw:()=>`
+  <g fill="none" stroke="${C.er}" stroke-width="7" opacity=".9" stroke-linecap="round">
+   <path d="M-48 -24 Q-10 -44 30 -26 Q60 -12 44 6"/>
+   <path d="M-48 0 Q-8 -20 34 0 Q64 14 46 30"/>
+   <path d="M-42 22 Q-6 4 30 22"/></g>
+  <g fill="${C.ribo}">${[...Array(9)].map((_,i)=>`<circle cx="${-40+i*10}" cy="${-34+(i%2)*5}" r="2.6"/>`).join("")}</g>`},
+ ribo:{label:"Ribosom",draw:()=>`
+  <circle r="26" fill="${C.ribo}" opacity=".28"/><circle r="26" fill="none" stroke="${C.ribo}" stroke-width="4"/>
+  <circle cx="-7" cy="-5" r="9" fill="${C.ribo}"/><circle cx="8" cy="7" r="7" fill="${C.ribo}" opacity=".8"/>`},
+ vac:{label:"Vakuole",draw:()=>`
+  <circle r="42" fill="${C.vac}" opacity=".3"/><circle r="42" fill="none" stroke="${C.vac}" stroke-width="4"/>
+  <circle cx="-14" cy="-16" r="11" fill="#fff" opacity=".55"/>`},
+ dna:{label:"DNA",draw:()=>`
+  <g fill="none" stroke="${C.dna}" stroke-width="6" stroke-linecap="round">
+   ${[...Array(6)].map((_,i)=>`<path d="M${-40+i*16} -26 C${-28+i*16} -10 ${-52+i*16} 10 ${-40+i*16} 26"/>`).join("")}
+   ${[...Array(6)].map((_,i)=>`<path d="M${-40+i*16} -26 C${-52+i*16} -10 ${-28+i*16} 10 ${-40+i*16} 26"/>`).join("")}</g>
+  <g stroke="#7ea8cf" stroke-width="3">${[...Array(5)].map((_,i)=>`<line x1="${-32+i*16}" y1="0" x2="${-24+i*16}" y2="0"/>`).join("")}</g>`},
+ protein:{label:"Protein",draw:()=>`
+  <path d="M-46 12 C-30 -18 6 -30 26 -8 C46 14 14 30 -6 22 C-24 16 -22 42 4 40" fill="none" stroke="${C.protein}" stroke-width="15" stroke-linecap="round" opacity=".9"/>
+  <circle cx="-6" cy="22" r="9" fill="#fff" opacity=".35"/>`},
+ virus:{label:"Virus",draw:()=>`
+  <circle r="34" fill="${C.virus}" opacity=".9"/>
+  <g stroke="${C.virus}" stroke-width="6" stroke-linecap="round">${[...Array(12)].map((_,i)=>{const a=i*Math.PI/6,x=Math.cos(a),y=Math.sin(a);return `<line x1="${(x*34).toFixed(1)}" y1="${(y*34).toFixed(1)}" x2="${(x*48).toFixed(1)}" y2="${(y*48).toFixed(1)}"/><circle cx="${(x*52).toFixed(1)}" cy="${(y*52).toFixed(1)}" r="4" fill="${C.virus}"/>`}).join("")}</g>
+  <circle r="12" fill="#fff" opacity=".4"/>`},
+ bact:{label:"Bakterie",draw:()=>`
+  <rect x="-52" y="-26" width="104" height="52" rx="24" fill="#8fb64f" opacity=".85"/>
+  <path d="M-14 -8 C-4 -22 12 -22 20 -8 C28 6 12 16 0 12" fill="none" stroke="#e9f3d8" stroke-width="5"/>
+  <g stroke="#8fb64f" stroke-width="4" stroke-linecap="round"><line x1="52" y1="0" x2="74" y2="-10"/><line x1="-52" y1="6" x2="-74" y2="14"/></g>`},
+ hex:{label:"Benzenring",draw:()=>{
+   const p=[];for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;p.push([Math.cos(a)*44,Math.sin(a)*44]);}
+   return `<polygon points="${p.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="#fff" stroke="#3a3a44" stroke-width="5"/>`+
+   `<circle r="27" fill="none" stroke="#3a3a44" stroke-width="4"/>`}},
+ chain:{label:"Kulstofkæde",draw:()=>{
+   const p=[];for(let i=0;i<6;i++)p.push([-50+i*20,(i%2?-16:16)]);
+   return `<polyline points="${p.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#3a3a44" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`}},
+ atom:{label:"Atom",draw:()=>`
+  <circle r="16" fill="#3a3a44"/><g fill="none" stroke="#7f8fa6" stroke-width="3"><ellipse rx="42" ry="16"/><ellipse rx="42" ry="16" transform="rotate(60)"/><ellipse rx="42" ry="16" transform="rotate(120)"/></g>`},
+ bond:{label:"Dobbeltbinding",draw:()=>`
+  <line x1="-40" y1="-7" x2="40" y2="-7" stroke="#3a3a44" stroke-width="5"/><line x1="-40" y1="7" x2="40" y2="7" stroke="#3a3a44" stroke-width="5"/>`},
+ helix:{label:"Alfa-helix",draw:()=>`
+  <path d="M-30 -34 C10 -20 10 20 -30 34 M-14 -38 C26 -20 26 20 -14 38" fill="none" stroke="#3a6ea5" stroke-width="6" stroke-linecap="round"/>`},
+ memb:{label:"Lipidlag",draw:()=>`
+  <g>${[...Array(9)].map((_,i)=>{const x=-44+i*11;return `<g stroke="#c9902f" stroke-width="4.5" stroke-linecap="round"><line x1="${x}" y1="-12" x2="${x}" y2="-30"/><line x1="${x}" y1="12" x2="${x}" y2="30"/></g><circle cx="${x}" cy="-8" r="4.5" fill="#e0b25e"/><circle cx="${x}" cy="8" r="4.5" fill="#e0b25e"/>`}).join("")}</g>`}
+};
+const CELL_ORDER=["cell","nucleus","mito","chloro","golgi","er","ribo","vac","dna","protein","virus","bact","memb"];
+const MOL_ORDER=["hex","chain","atom","bond","helix","protein","dna"];
+
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+const EXT={cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32};
+function drawLabel(it){
+  if(!it.label)return null;
+  const t=el("text",{x:it.x,y:it.y+(EXT[it.type]||50)*it.s+22,"text-anchor":"middle","font-size":17,"font-family":"system-ui,sans-serif",fill:it.labColor||"#3a3a44",opacity:.95,"font-weight":600});
+  t.textContent=it.label;return t;
+}
+function drawItem(it){
+  const g=el("g",{transform:`translate(${it.x} ${it.y}) scale(${it.s})`,opacity:it.o??1});
+  const inner=el("g");
+  inner.innerHTML="<g>"+PR[it.type].draw()+"</g>";
+  g.appendChild(inner);
+  return g;
+}
+function render(){
+  stage.innerHTML="";
+  const bg=el("rect",{x:0,y:0,width:1000,height:700,fill:"#ffffff"});stage.appendChild(bg);
+  items.forEach(it=>{
+    const g=drawItem(it);g.dataset.id=it.id;
+    if(it.id===sel){const b=el("rect",{x:-58,y:-58,width:116,height:116,fill:"none",stroke:"#2383e2","stroke-width":1.6,"stroke-dasharray":"5 4",rx:6});g.appendChild(b);}
+    stage.appendChild(g);
+    const lb=drawLabel(it);if(lb)stage.appendChild(lb);
+  });
+  syncPanel();
+}
+function buildPalette(){
+  palette.innerHTML="";
+  const h=document.createElement("h2");
+  palette.appendChild(h);
+  (mode==="cell"?CELL_ORDER:MOL_ORDER).forEach(k=>{
+    const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
+    d.innerHTML=`<svg viewBox="-70 -70 140 140">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
+    d.onclick=()=>add(k);
+    palette.appendChild(d);
+  });
+}
+function add(type){
+  const it={id:uid++,type,x:380+Math.random()*240,y:240+Math.random()*200,s:type==="cell"?1.7:1.1,label:"",o:1};
+  items.push(it);sel=it.id;render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
+let drag=null;
+stage.addEventListener("pointerdown",e=>{
+  const g=e.target.closest("g[data-id]");
+  if(g){sel=+g.dataset.id;const it=items.find(i=>i.id===sel);
+    const pt=toSvg(e);drag={id:sel,dx:pt.x-it.x,dy:pt.y-it.y};
+    stage.setPointerCapture(e.pointerId);render();
+    if(innerWidth<760)panel.classList.add("open");}
+  else {sel=null;render();}
+});
+stage.addEventListener("pointermove",e=>{
+  if(!drag)return;const it=items.find(i=>i.id===drag.id);if(!it)return;
+  const pt=toSvg(e);it.x=Math.round(pt.x-drag.dx);it.y=Math.round(pt.y-drag.dy);render();
+});
+stage.addEventListener("pointerup",()=>{if(drag){drag=null;scheduleSave();}});
+function toSvg(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*700};}
+function syncPanel(){
+  const it=items.find(i=>i.id===sel);
+  if(!it){panel.innerHTML=`<label>Ingen valgt</label><p class="hint">Tryk på et element i paletten for at sætte det ind. Træk i figuren for at flytte den. Vælg den for at ændre navn, farve og størrelse.</p><p class="hint"><b>Eksport:</b> PNG gemmer et billede, SVG gemmer vektoren — begge downloades som fil. Tegningen gemmes automatisk på denne enhed.</p>`;return;}
+  panel.innerHTML=`
+    <label>Navn på figuren</label>
+    <input type="text" id="fLab" value="${(it.label||"").replace(/"/g,"&quot;")}" placeholder="fx Mitokondrie">
+    <label>Størrelse</label>
+    <input type="range" id="fSize" min="0.3" max="3.5" step="0.05" value="${it.s}">
+    <label>Markør (prik)</label>
+    <div class="swatches">${[["#2383e2","Blå"],["#d9684a","Rød"],["#4f9c5c","Grøn"],["#8d6bb8","Lilla"],["#3a3a44","Sort"]].map(([c])=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
+    <label>Type</label>
+    <select id="fType">${(mode==="cell"?CELL_ORDER:MOL_ORDER).map(k=>`<option value="${k}" ${k===it.type?"selected":""}>${PR[k].label}</option>`).join("")}</select>
+    <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDup">Kopiér</button><button class="btn" id="fDel">Slet</button></div>`;
+  panel.querySelector("#fLab").oninput=e=>{it.label=e.target.value;render();scheduleSave();};
+  panel.querySelector("#fSize").oninput=e=>{it.s=+e.target.value;render();scheduleSave();};
+  panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
+  panel.querySelector("#fType").onchange=e=>{it.type=e.target.value;render();scheduleSave();};
+  panel.querySelector("#fDel").onclick=()=>{items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
+  panel.querySelector("#fDup").onclick=()=>{const c={...it,id:uid++,x:it.x+26,y:it.y+26};items.push(c);sel=c.id;render();scheduleSave();};
+}
+document.getElementById("modeSeg").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  mode=b.dataset.mode;
+  [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x===b));
+  buildPalette();scheduleSave();
+};
+function svgString(){
+  const inner=items.map(it=>{const g=drawItem(it);const lb=drawLabel(it);return g.outerHTML+(lb?lb.outerHTML:"");}).join("");
+  return `<svg xmlns="${NS}" viewBox="0 0 1000 700" width="2000" height="1400"><rect width="1000" height="700" fill="#fff"/>${inner}</svg>`;
+}
+/* gem i Rool hvis muligt, ellers download */
+async function saveToRool(name,blob){
+  if(!(window.rool&&rool.openFile)){download(name,blob);setStatus("Downloadet: "+name);return;}
+  try{
+    const r=await fetch(name,{method:"PUT",body:blob});
+    if(!r.ok)throw new Error(r.status);
+    rool.openFile("/rool-drive/Applications/bio-atlas/"+name);
+    setStatus("Gemt i Rool: "+name);
+  }catch(err){download(name,blob);setStatus("Downloadet i stedet: "+name);}
+}
+document.getElementById("btnPng").onclick=()=>{
+  const s=svgString();const img=new Image();
+  img.onload=()=>{const c=document.createElement("canvas");c.width=2000;c.height=1400;
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,2000,1400);
+    c.toBlob(b=>{download("bio-atlas.png",b);setStatus("Downloadet: bio-atlas.png");},"image/png");};
+  img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(s)));
+};
+document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Downloadet: bio-atlas.svg");};
+document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,items},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
+document.getElementById("btnClear").onclick=()=>{items=[];sel=null;render();scheduleSave();};
+/* start scene */
+function seed(){
+  items=[];uid=1;
+  items.push({id:uid++,type:"cell",x:300,y:330,s:2.1,label:"Eukaryot celle",labColor:"#3f6b58"});
+  items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitokondrie"});
+  items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Kerne"});
+  render();
+}
+/* start: læs lokal lagring først, ellers Rool-filen, ellers eksempel */
+function boot(saved,fromLocal){
+  if(saved&&Array.isArray(saved.items)){
+    mode=saved.mode||"cell";
+    items=saved.items;
+    uid=items.length?Math.max(...items.map(i=>i.id))+1:1;
+    [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
+    buildPalette();render();
+    if(fromLocal)setStatus("Indlæst fra denne enhed");
+  }else{
+    seed();buildPalette();
+  }
+}
+const localSaved=Store.read();
+if(localSaved&&Array.isArray(localSaved.items)){
+  boot(localSaved,true);
+}else{
+  fetch("scene.json").then(r=>r.ok?r.json():null).then(d=>boot(d||null)).catch(()=>boot(null));
+}
+</script>
+<script>
+/* PWA: service worker, så appen åbner uden net */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
