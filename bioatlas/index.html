@@ -136,50 +136,161 @@ function scheduleSave(){
   },400);
 }
 
-const C={membrane:"#5b8f7a",cyto:"#e7f0ea",nucleus:"#8d6bb8",mito:"#d9684a",chloro:"#4f9c5c",golgi:"#c9902f",er:"#7c8fb8",ribo:"#4a4a55",vac:"#6ba9cf",dna:"#3a6ea5",protein:"#b3583f",virus:"#a35c8e"};
+const C={membrane:"#5f8f78",cyto:"#eef5f0",nucleus:"#8d6bb8",mito:"#cf6a4e",chloro:"#4f9c5c",golgi:"#c9902f",er:"#7c8fb8",ribo:"#4a4a55",vac:"#6ba9cf",dna:"#3a6ea5",protein:"#b3583f",virus:"#a35c8e"};
+
+/* ---------- helpers: bløde, organiske former ---------- */
+function blobPts(n=78,seed=1){
+  const p=[];
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2;
+    const r=100*(1+0.030*Math.sin(3*a+0.7)+0.016*Math.sin(5*a+2.1)+0.010*Math.sin(7*a+4.0));
+    p.push([Math.cos(a)*r,Math.sin(a)*r]);
+  }
+  return p;
+}
+function smoothPath(p){
+  const n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let d=`M${m(p[n-1],p[0]).map(v=>v.toFixed(2)).join(" ")}`;
+  for(let i=0;i<n;i++){const c=p[i],q=m(p[i],p[(i+1)%n]);d+=` Q${c[0].toFixed(2)} ${c[1].toFixed(2)} ${q[0].toFixed(2)} ${q[1].toFixed(2)}`}
+  return d+"Z";
+}
+function rnd(seed){let s=seed;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+/* fosfolipiddobbeltlag langs en lukket punktkæde — to blade, haler mod midten */
+function lipidRing(pts){
+  const heads=[],tails=[],n=pts.length;
+  for(const s of [1,-1]){
+    for(let i=0;i<n;i++){
+      const p=pts[i],q=pts[(i+1)%n],o=pts[(i-1+n)%n];
+      const r=Math.hypot(p[0],p[1])||1,ux=p[0]/r,uy=p[1]/r;
+      let tx=q[0]-o[0],ty=q[1]-o[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+      const hx=p[0]+ux*4.6*s,hy=p[1]+uy*4.6*s;
+      heads.push(`<circle cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="1.15" fill="#6f9b85" stroke="#4e7a66" stroke-width=".45"/>`);
+      for(const off of [-0.75,0.75]){
+        const ax=p[0]+ux*3.2*s+tx*off, ay=p[1]+uy*2.7*s+ty*off;
+        const bx=p[0]+ux*0.35*s+tx*off*0.4+ux*off*0.5, by=p[1]+uy*0.35*s+ty*off*0.4+uy*off*0.5;
+        const cx=(ax+bx)/2+tx*off*0.9, cy=(ay+by)/2+ty*off*0.9;
+        tails.push(`<path d="M${ax.toFixed(2)} ${ay.toFixed(2)} Q${cx.toFixed(2)} ${cy.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)}" fill="none" stroke="#9cbba8" stroke-width=".62" stroke-linecap="round"/>`);
+      }
+    }
+  }
+  return tails.join("")+heads.join("");
+}
+/* frie ribosomer — kun hvor der er plads: inde i cellen, uden om organellerne */
+function freeRibosomes(){
+  const R=rnd(7),out=[];
+  const zones=[            /* x, y, r — organellernes sikkerhedszoner */
+    [-18,-16,37],          /* kerne */
+    [44,22,33],            /* mitokondrie */
+    [-40,38,29],           /* mitokondrie */
+    [-4,58,21],            /* vakuole */
+    [-52,-46,22],          /* Golgi */
+    [35,-48,30]            /* ER */
+  ];
+  const free=(x,y)=>{
+    if(x*x+y*y > 74*74) return false;
+    for(const [zx,zy,zr] of zones) if((x-zx)**2+(y-zy)**2 < zr*zr) return false;
+    return true;
+  };
+  const dots=[];
+  let guard=0;
+  while(dots.length<20 && guard++<3000){
+    const a=R()*Math.PI*2,rr=26+R()*48;
+    const x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+    if(!free(x,y)) continue;
+    if(dots.some(([dx,dy])=>(x-dx)**2+(y-dy)**2 < 100)) continue;
+    dots.push([x,y]);
+  }
+  for(const [x,y] of dots)
+    out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${C.ribo}" opacity=".5"/>`);
+  return out.join("");
+}
 
 /* ---------- primitives: each returns inner svg markup in local coords, base 100 tall ---------- */
+let mitoClipId=1;
 const PR={
- cell:{label:"Celle",draw:()=>`
-  <path d="M0 -100 C55 -104 104 -58 100 -2 C96 55 52 102 -2 100 C-58 98 -102 54 -100 -4 C-98 -60 -52 -96 0 -100Z" fill="${C.cyto}" stroke="${C.membrane}" stroke-width="7"/>
-  <path d="M0 -92 C50 -96 96 -54 92 -2 C88 50 48 94 -2 92 C-54 90 -94 50 -92 -4 C-90 -56 -48 -88 0 -92Z" fill="none" stroke="${C.membrane}" stroke-width="1.6" opacity=".55"/>
-  <g transform="translate(-14 -12)">${PR.nucleus.draw(70)}</g>
-  <g transform="translate(42 34) scale(.62)">${PR.mito.draw()}</g>
-  <g transform="translate(-46 46) scale(.5)">${PR.mito.draw()}</g>
-  <g transform="translate(34 -58) scale(.55)">${PR.er.draw()}</g>
-  <g transform="translate(-58 -46) scale(.42)">${PR.golgi.draw()}</g>
-  <g transform="translate(6 70) scale(.55)">${PR.vac.draw()}</g>`},
- nucleus:{label:"Kerne",draw:(s=100)=>`
-  <circle r="${s/2}" fill="${C.nucleus}" opacity=".22"/>
-  <circle r="${s/2}" fill="none" stroke="${C.nucleus}" stroke-width="${s/28}"/>
-  <circle r="${s/2-s/7}" fill="none" stroke="${C.nucleus}" stroke-width="${s/60}" opacity=".6"/>
-  <circle r="${s/9}" fill="${C.nucleus}"/>
-  <g fill="${C.nucleus}" opacity=".55">${[...Array(7)].map((_,i)=>{const a=i*1.1,r=s*0.24;return `<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${(s/22).toFixed(1)}"/>`}).join("")}</g>`},
- mito:{label:"Mitokondrie",draw:()=>`
-  <path d="M-50 0 C-50 -30 -18 -34 10 -30 C42 -26 52 -12 50 4 C48 24 26 32 -6 30 C-34 28 -50 22 -50 0Z" fill="${C.mito}" opacity=".9"/>
-  <g stroke="#fbe7e1" stroke-width="4" fill="none" opacity=".95">
-    <path d="M-38 -16 C-28 4 -22 16 -30 22"/><path d="M-22 -24 C-14 -2 -6 12 -12 26"/>
-    <path d="M-4 -28 C2 -8 10 8 6 24"/><path d="M14 -28 C20 -8 28 6 24 20"/>
-    <path d="M30 -22 C36 -8 42 2 38 14"/></g>`},
- chloro:{label:"Kloroplast",draw:()=>`
-  <ellipse rx="50" ry="29" fill="${C.chloro}" opacity=".85" transform="rotate(-12)"/>
-  <g fill="#d9efd3" opacity=".9">${[...Array(11)].map((_,i)=>{const a=i*0.62,r=24;return `<ellipse cx="${(Math.cos(a)*r*1.5).toFixed(1)}" cy="${(Math.sin(a)*r*0.55+ (i%3-1)*7).toFixed(1)}" rx="9" ry="4"/>`}).join("")}</g>`},
- golgi:{label:"Golgi",draw:()=>`
-  <g fill="none" stroke="${C.golgi}" stroke-width="9" stroke-linecap="round" opacity=".9">
-   <path d="M-46 -20 Q0 -38 44 -16"/><path d="M-50 -2 Q0 -22 48 2"/><path d="M-44 16 Q0 -2 42 20"/><path d="M-34 32 Q0 16 32 36"/></g>
-  <g fill="${C.golgi}" opacity=".75"><circle cx="-46" cy="42" r="7"/><circle cx="40" cy="46" r="5"/><circle cx="4" cy="48" r="4"/></g>`},
- er:{label:"Endopl. retikulum",draw:()=>`
-  <g fill="none" stroke="${C.er}" stroke-width="7" opacity=".9" stroke-linecap="round">
-   <path d="M-48 -24 Q-10 -44 30 -26 Q60 -12 44 6"/>
-   <path d="M-48 0 Q-8 -20 34 0 Q64 14 46 30"/>
-   <path d="M-42 22 Q-6 4 30 22"/></g>
-  <g fill="${C.ribo}">${[...Array(9)].map((_,i)=>`<circle cx="${-40+i*10}" cy="${-34+(i%2)*5}" r="2.6"/>`).join("")}</g>`},
+ cell:{label:"Celle",draw:()=>{
+  const pts=blobPts(150);
+  return `<path d="${smoothPath(pts)}" fill="${C.cyto}"/>`
+   +lipidRing(pts)
+   +freeRibosomes()
+   +`<g transform="translate(-18 -16)">${PR.nucleus.draw(62)}</g>`
+   +`<g transform="translate(44 22) scale(.56)">${PR.mito.draw()}</g>`
+   +`<g transform="translate(-40 38) scale(.46)">${PR.mito.draw()}</g>`
+   +`<g transform="translate(18 -50) scale(.36)">${PR.er.draw()}</g>`
+   +`<g transform="translate(-52 -46) scale(.32)">${PR.golgi.draw()}</g>`
+   +`<g transform="translate(-4 58) scale(.40)">${PR.vac.draw()}</g>`
+ }},
+ nucleus:{label:"Kerne",draw:(s=100)=>{
+  const r=s/2,ring=s/28,R=rnd(3);
+  const pores=[...Array(30)].map((_,i)=>{const a=i/30*Math.PI*2;return `<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${(ring*0.85).toFixed(1)}" fill="#f4eefb" stroke="${C.nucleus}" stroke-width="${(s/190).toFixed(1)}" opacity=".95"/>`}).join("");
+  const chrom=[0,1,2].map(i=>{
+    const a=i*2.1+0.5,rr=r*0.62,x0=Math.cos(a)*rr,y0=Math.sin(a)*rr;
+    const dx=Math.cos(a+1.9)*r*0.5,dy=Math.sin(a+1.9)*r*0.5;
+    return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} c${dx.toFixed(1)} ${(dy*0.4).toFixed(1)} ${(dx*0.9).toFixed(1)} ${(dy*1.1).toFixed(1)} ${(dx*1.5).toFixed(1)} ${(dy*1.4).toFixed(1)}" fill="none" stroke="${C.nucleus}" stroke-width="${(s/34).toFixed(1)}" stroke-linecap="round" opacity=".33"/>`;
+  }).join("");
+  const nucR=r*0.26;
+  return `<circle r="${r}" fill="${C.nucleus}" opacity=".30"/>`
+   +`<circle r="${r}" fill="none" stroke="${C.nucleus}" stroke-width="${ring*0.75}" opacity=".95"/>`
+   +`<circle r="${r-ring}" fill="none" stroke="${C.nucleus}" stroke-width="${ring*0.55}" opacity=".7"/>`
+   +chrom
+   +`<path d="M${(-nucR*1.1).toFixed(1)} 0 a${nucR.toFixed(1)} ${nucR.toFixed(1)} 0 1 0 ${(nucR*0.5).toFixed(1)} ${(-nucR*0.8).toFixed(1)} a${(nucR*0.75).toFixed(1)} ${(nucR*0.75).toFixed(1)} 0 1 0 ${(nucR*0.6).toFixed(1)} ${(nucR*0.8).toFixed(1)}Z" fill="#5d3f86" opacity=".75"/>`
+   +pores;
+ }},
+ mito:{label:"Mitokondrie",draw:()=>{
+  const shape="M-52 0 C-52 -28 -20 -34 8 -32 C40 -30 54 -16 52 2 C50 22 28 34 -6 32 C-36 30 -52 22 -52 0Z";
+  const fold=(x,s,d)=>`M${x} ${s*22} C${x+6} ${s*14} ${x+8} ${s*4} ${x+7} ${-s*(6+d)} C${x+6.4} ${-s*(13+d)} ${x+1.2} ${-s*(13+d)} ${x+1} ${-s*(6+d)} C${x+0.4} ${s*4} ${x-3} ${s*14} ${x-5} ${s*21}`;
+  const folds=[[-38,1,4],[-24,-1,2],[-11,1,5],[3,-1,3],[16,1,4],[29,-1,2],[40,1,3]]
+    .map(([x,s,d])=>`<path d="${fold(x,s,d)}" fill="none" stroke="#b8543c" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`).join("");
+  const dots=[...Array(9)].map((_,i)=>{const a=i*2.1,r=6+((i*7)%14);return `<circle cx="${(Math.cos(a)*r*1.5).toFixed(1)}" cy="${(Math.sin(a)*r*0.5).toFixed(1)}" r="1.3" fill="#8f3f2c" opacity=".4"/>`}).join("");
+  const cid="mitoClip"+(mitoClipId++);
+  return `<clipPath id="${cid}"><path d="${shape}"/></clipPath>`
+   +`<path d="${shape}" fill="#f4d8cf" stroke="${C.mito}" stroke-width="3.6"/>`
+   +`<g clip-path="url(#${cid})">`
+   +`<path d="${shape}" fill="none" stroke="#a94e35" stroke-width="1" transform="scale(.88)" opacity=".55"/>`
+   +folds+dots
+   +`<ellipse cx="-10" cy="-8" rx="30" ry="14" fill="#ffffff" opacity=".16"/></g>`;
+ }},
+ chloro:{label:"Kloroplast",draw:()=>{
+  const grana=[[-28,-9,0],[-3,-15,1],[17,3,0]].map(([gx,gy,tilt])=>
+    `<g transform="translate(${gx} ${gy}) rotate(${tilt?10:-8})">`+[...Array(5)].map((_,i)=>`<rect x="-10" y="${(i*4.4-9).toFixed(1)}" width="20" height="2.6" rx="1.3" fill="#2f7a3f" opacity=".82"/>`).join("")+`</g>`).join("");
+  return `<ellipse rx="52" ry="29" fill="#dcecd6" stroke="${C.chloro}" stroke-width="3.2" transform="rotate(-10)"/>`
+   +`<ellipse rx="45" ry="23" fill="none" stroke="${C.chloro}" stroke-width=".9" opacity=".55" transform="rotate(-10)"/>`
+   +`<g transform="rotate(-10)">`
+   +`<path d="M-30 0 Q-17 4 -4 -6" fill="none" stroke="#4f9c5c" stroke-width="1.5" opacity=".65"/>`
+   +`<path d="M-4 -6 Q7 -2 18 4" fill="none" stroke="#4f9c5c" stroke-width="1.5" opacity=".65"/>`
+   +grana
+   +`<ellipse cx="34" cy="12" rx="8" ry="5" fill="#f0e6c8" opacity=".9"/></g>`;
+ }},
+ golgi:{label:"Golgi",draw:()=>{
+  const cis=[[-34,-22,66,-11],[-40,-9,78,-12],[-34,4,66,-10],[-24,16,46,-8]];
+  const body=cis.map(([x,y,w,b])=>
+    `<path d="M${x} ${y} Q${x+w/2} ${y+b} ${x+w} ${y}" fill="none" stroke="${C.golgi}" stroke-width="10" stroke-linecap="round"/>`
+   +`<path d="M${x} ${y} Q${x+w/2} ${y+b} ${x+w} ${y}" fill="none" stroke="#f6e8c8" stroke-width="5.4" stroke-linecap="round"/>`
+   +`<circle cx="${x}" cy="${y}" r="5.2" fill="#f0d9a8" stroke="${C.golgi}" stroke-width="1.8"/>`
+   +`<circle cx="${x+w}" cy="${y}" r="5.2" fill="#f0d9a8" stroke="${C.golgi}" stroke-width="1.8"/>`).join("");
+  const ves=[[-50,26,4.4],[-42,34,2.8],[30,24,5],[40,16,3.2],[2,30,3.8],[-12,26,2.6]].map(([x,y,r])=>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6e8c8" stroke="${C.golgi}" stroke-width="1.6"/>`).join("");
+  return body+ves;
+ }},
+ er:{label:"Endopl. retikulum",draw:()=>{
+  const rib=[];const R=rnd(11);
+  const ribbons=[[-6,-24,96,10],[-10,-6,102,11],[-4,12,92,10],[2,28,74,9]];
+  const b=ribbons.map(([x,y,w,h])=>
+    `<path d="M${x} ${y+h/2} Q${x+w/2} ${y-h/2} ${x+w} ${y+h/2}" fill="#e2e7f2" stroke="${C.er}" stroke-width="2.6" stroke-linecap="round"/>`).join("");
+  for(let i=0;i<26;i++){
+    const [x,y,w,h]=ribbons[i%4];
+    const t=R();
+    rib.push(`<circle cx="${(x+8+t*(w-16)).toFixed(1)}" cy="${(y-h/2+1.6).toFixed(1)}" r="1.9" fill="${C.ribo}"/>`);
+  }
+  return b+rib.join("");
+ }},
  ribo:{label:"Ribosom",draw:()=>`
-  <circle r="26" fill="${C.ribo}" opacity=".28"/><circle r="26" fill="none" stroke="${C.ribo}" stroke-width="4"/>
-  <circle cx="-7" cy="-5" r="9" fill="${C.ribo}"/><circle cx="8" cy="7" r="7" fill="${C.ribo}" opacity=".8"/>`},
+  <path d="M-26 6 C-26 -8 -12 -14 4 -12 C20 -10 26 0 25 9 C24 20 8 24 -8 22 C-20 20 -26 16 -26 6Z" fill="#8a8a96" opacity=".75"/>
+  <path d="M-16 -14 C-16 -24 -6 -28 4 -26 C14 -24 16 -16 14 -12 C6 -8 -8 -8 -16 -14Z" fill="#6a6a78"/>`},
  vac:{label:"Vakuole",draw:()=>`
-  <circle r="42" fill="${C.vac}" opacity=".3"/><circle r="42" fill="none" stroke="${C.vac}" stroke-width="4"/>
-  <circle cx="-14" cy="-16" r="11" fill="#fff" opacity=".55"/>`},
+  <circle r="42" fill="${C.vac}" opacity=".22"/><circle r="42" fill="none" stroke="${C.vac}" stroke-width="2.4"/><circle r="41" fill="none" stroke="${C.vac}" stroke-width="1" opacity=".55"/>
+  <path d="M-26 -14 a20 20 0 0 1 20 -14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+  <circle r="30" fill="#ffffff" opacity=".18"/>`},
  dna:{label:"DNA",draw:()=>`
   <g fill="none" stroke="${C.dna}" stroke-width="6" stroke-linecap="round">
    ${[...Array(6)].map((_,i)=>`<path d="M${-40+i*16} -26 C${-28+i*16} -10 ${-52+i*16} 10 ${-40+i*16} 26"/>`).join("")}
@@ -193,9 +304,10 @@ const PR={
   <g stroke="${C.virus}" stroke-width="6" stroke-linecap="round">${[...Array(12)].map((_,i)=>{const a=i*Math.PI/6,x=Math.cos(a),y=Math.sin(a);return `<line x1="${(x*34).toFixed(1)}" y1="${(y*34).toFixed(1)}" x2="${(x*48).toFixed(1)}" y2="${(y*48).toFixed(1)}"/><circle cx="${(x*52).toFixed(1)}" cy="${(y*52).toFixed(1)}" r="4" fill="${C.virus}"/>`}).join("")}</g>
   <circle r="12" fill="#fff" opacity=".4"/>`},
  bact:{label:"Bakterie",draw:()=>`
-  <rect x="-52" y="-26" width="104" height="52" rx="24" fill="#8fb64f" opacity=".85"/>
-  <path d="M-14 -8 C-4 -22 12 -22 20 -8 C28 6 12 16 0 12" fill="none" stroke="#e9f3d8" stroke-width="5"/>
-  <g stroke="#8fb64f" stroke-width="4" stroke-linecap="round"><line x1="52" y1="0" x2="74" y2="-10"/><line x1="-52" y1="6" x2="-74" y2="14"/></g>`},
+  <rect x="-50" y="-24" width="100" height="48" rx="22" fill="#dfeed4" stroke="#8fb64f" stroke-width="3.4"/>
+  <rect x="-43" y="-17" width="86" height="34" rx="15" fill="none" stroke="#8fb64f" stroke-width="1.1" opacity=".7"/>
+  <path d="M-24 -4 C-14 -16 6 -16 12 -4 C18 6 2 12 -8 8 C-16 5 -14 14 2 12" fill="none" stroke="#7aa03f" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <g stroke="#8fb64f" stroke-width="3" stroke-linecap="round"><path d="M50 2 C62 -4 60 -14 70 -18 C80 -22 76 -6 86 -8" fill="none"/><line x1="-50" y1="8" x2="-68" y2="16"/><line x1="-46" y1="-10" x2="-66" y2="-16"/></g>`},
  hex:{label:"Benzenring",draw:()=>{
    const p=[];for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;p.push([Math.cos(a)*44,Math.sin(a)*44]);}
    return `<polygon points="${p.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="#fff" stroke="#3a3a44" stroke-width="5"/>`+
@@ -209,9 +321,23 @@ const PR={
   <line x1="-40" y1="-7" x2="40" y2="-7" stroke="#3a3a44" stroke-width="5"/><line x1="-40" y1="7" x2="40" y2="7" stroke="#3a3a44" stroke-width="5"/>`},
  helix:{label:"Alfa-helix",draw:()=>`
   <path d="M-30 -34 C10 -20 10 20 -30 34 M-14 -38 C26 -20 26 20 -14 38" fill="none" stroke="#3a6ea5" stroke-width="6" stroke-linecap="round"/>`},
- memb:{label:"Lipidlag",draw:()=>`
-  <g>${[...Array(9)].map((_,i)=>{const x=-44+i*11;return `<g stroke="#c9902f" stroke-width="4.5" stroke-linecap="round"><line x1="${x}" y1="-12" x2="${x}" y2="-30"/><line x1="${x}" y1="12" x2="${x}" y2="30"/></g><circle cx="${x}" cy="-8" r="4.5" fill="#e0b25e"/><circle cx="${x}" cy="8" r="4.5" fill="#e0b25e"/>`}).join("")}</g>`}
+ /* fosfolipiddobbeltlag som enkeltmotiv: to rækker hoveder med haler mod midten */
+ memb:{label:"Lipidlag",draw:()=>{
+  const xs=[],n=11;
+  for(let i=0;i<n;i++)xs.push(-44+i*8.8);
+  const tails=[],heads=[];
+  xs.forEach(x=>{
+    for(const s of [1,-1]){
+      heads.push(`<circle cx="${x.toFixed(1)}" cy="${(s*9).toFixed(1)}" r="3.1" fill="#6f9b85" stroke="#4e7a66" stroke-width="1"/>`);
+      for(const off of [-1.3,1.3]){
+        tails.push(`<path d="M${(x+off*0.55).toFixed(1)} ${(s*6).toFixed(1)} q${(off*1.6).toFixed(1)} ${(-s*3).toFixed(1)} ${(off*0.5).toFixed(1)} ${(-s*5.4).toFixed(1)}" fill="none" stroke="#9cbba8" stroke-width="1.15" stroke-linecap="round"/>`);
+      }
+    }
+  });
+  return tails.join("")+heads.join("");
+ }}
 };
+
 const CELL_ORDER=["cell","nucleus","mito","chloro","golgi","er","ribo","vac","dna","protein","virus","bact","memb"];
 const MOL_ORDER=["hex","chain","atom","bond","helix","protein","dna"];
 
