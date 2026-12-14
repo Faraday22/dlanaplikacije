@@ -1,0 +1,7 @@
+{
+  "slug": "bio-atlas",
+  "name": "Bio Atlas",
+  "description": "Draws cells, organelles, molecules and particles.",
+  "dynamic": true,
+  "icon": "icon.png"
+}
