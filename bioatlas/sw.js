@@ -1,6 +1,6 @@
 /* Service worker: app-skal fra cachen, men app-siden (index.html) hentes altid
    fra nettet først, så en ny version slår igennem uden at rydde cachen. */
-const CACHE = "app-v10";
+const CACHE = "app-v11";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
