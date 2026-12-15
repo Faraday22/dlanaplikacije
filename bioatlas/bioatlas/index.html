@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>Bio Atlas</title>
+<style>
+:root{color-scheme:light}
+:root[data-rool-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--rool-font,system-ui,sans-serif);background:var(--rool-background,#f7f7f5);color:var(--rool-foreground,#1d1d1f);display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--rool-border,#e5e5e3);flex-wrap:wrap;background:var(--rool-card,#fff)}
+h1{font-size:14px;margin:0 6px 0 0;font-weight:700;letter-spacing:.02em}
+.seg{display:flex;border:1px solid var(--rool-border,#e5e5e3);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;color:inherit;padding:5px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+.seg button[aria-pressed=true]{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff)}
+.btn{border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-card,#fff);color:inherit;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--rool-primary,#2383e2)}
+.btn.pri{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff);border-color:transparent}
+main{flex:1;display:flex;min-height:0;flex-direction:row}
+#palette{width:132px;flex:none;border-right:1px solid var(--rool-border,#e5e5e3);overflow:auto;padding:8px;background:var(--rool-card,#fff)}
+#palette h2{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--rool-muted-foreground,#8a8a8e);margin:8px 4px 6px;font-weight:600}
+.pitem{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:11.5px;line-height:1.15;user-select:none}
+.pitem:hover{background:var(--rool-secondary,#f0f0ee)}
+.pitem svg{width:26px;height:26px;flex:none}
+#stageWrap{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;padding:10px;background:var(--rool-subtle-foreground,#f2f2f0)}
+#stage{width:100%;height:100%;touch-action:none;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#panel{width:190px;flex:none;border-left:1px solid var(--rool-border,#e5e5e3);padding:10px;overflow:auto;background:var(--rool-card,#fff);font-size:12px}
+#panel label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--rool-muted-foreground,#8a8a8e);margin:10px 0 4px}
+#panel input[type=text],#panel select{width:100%;padding:6px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px}
+#panel input[type=range]{width:100%}
+.swatches{display:flex;gap:5px;flex-wrap:wrap}
+.sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);cursor:pointer}
+.hint{font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);line-height:1.45;margin-top:14px}
+.hint b{color:inherit}
+
+#palette.mols{width:216px}
+.psearch{width:100%;padding:6px 8px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px;margin-bottom:6px}
+.molitem svg{width:52px;height:52px}
+.molitem span{font-size:10.5px;line-height:1.2}
+.prow{display:flex;flex-wrap:wrap;gap:2px}
+.prow .pitem{flex-direction:column;min-width:56px;text-align:center;font-size:9.5px}
+.molhead{border-bottom:1px solid var(--rool-border,#e5e5e3);padding-bottom:8px;margin-bottom:2px}
+.molhead b{font-size:12.5px;display:block;margin-bottom:2px}
+.molmeta{font-size:10.5px;color:var(--rool-muted-foreground,#8a8a8e);margin:0 0 6px}
+.molhead p{font-size:11.5px;line-height:1.45;margin:0;opacity:.85}
+@media (max-width:760px){
+ #palette.mols{display:block;width:auto;max-height:34vh;overflow:auto;padding:6px}
+ #palette.mols .molitem{flex-direction:row;min-width:0;text-align:left;padding:4px 6px}
+ #palette.mols .prow{display:none}
+}
+@media (max-width:760px){
+ main{flex-direction:column}
+ #palette{width:auto;border-right:0;border-bottom:1px solid var(--rool-border,#e5e5e3);display:flex;gap:4px;overflow-x:auto;padding:6px}
+ #palette h2{display:none}
+ .pitem{flex-direction:column;gap:2px;font-size:9.5px;min-width:62px;text-align:center;padding:4px}
+ #panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:46%;border-left:0;border-top:1px solid var(--rool-border,#e5e5e3);z-index:5;display:none;border-radius:12px 12px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16)}
+ #panel.open{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bio Atlas</h1>
+  <div class="seg" id="modeSeg">
+    <button data-mode="cell" aria-pressed="true">Cell</button>
+    <button data-mode="molecule" aria-pressed="false">Molecule</button>
+  </div>
+  <span style="flex:1"></span>
+  <button class="btn" id="btnClear">Clear</button>
+  <button class="btn" id="btnSave">Save</button>
+  <button class="btn" id="btnPng">PNG</button>
+  <button class="btn" id="btnSvg">SVG</button>
+</header>
+<main>
+  <nav id="palette"></nav>
+  <div id="stageWrap">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700"></svg>
+  </div>
+  <aside id="panel"></aside>
+</main>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const stage=document.getElementById("stage");
+const palette=document.getElementById("palette");
+const panel=document.getElementById("panel");
+let mode="cell", items=[], sel=null, uid=1;
+const scenes={cell:[],molecule:[]};
+
+/* ---------- storage: localStorage, with in-memory fallback ---------- */
+const Store=(()=>{
+  const KEY="bio-atlas:v1";
+  const canLS=(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return true;}catch(e){return false;}})();
+  let memory=null;
+  return{
+    read(){if(canLS){try{const raw=localStorage.getItem(KEY);return raw?JSON.parse(raw):null;}catch(e){return null;}}return memory;},
+    write(data){const raw=JSON.stringify(data);if(canLS){try{localStorage.setItem(KEY,raw);return{ok:true};}catch(e){return{ok:false,reason:"quota"};}}memory=data;return{ok:false,reason:"no-storage"};},
+    clear(){if(canLS)localStorage.removeItem(KEY);memory=null;}
+  };
+})();
+
+/* ---------- download (works on Android, iPhone and desktop) ---------- */
+function download(name,blob){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+/* ---------- status line ---------- */
+function setStatus(msg){
+  let el=document.getElementById("status");
+  if(!el){
+    el=document.createElement("div");el.id="status";
+    el.style.cssText="position:fixed;left:14px;bottom:14px;font:12px system-ui;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99";
+    document.body.appendChild(el);
+  }
+  el.textContent=msg;el.style.opacity="1";
+  clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity="0",1800);
+}
+
+/* ---------- autosave, 400 ms after the last change ---------- */
+let saveTimer;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    scenes[mode]=items;
+    const r=Store.write({mode,scenes});
+    setStatus(r.ok?"Saved":(r.reason==="quota"?"Not saved — download instead":"Not saved — download instead"));
+  },400);
+}
+
+const C={membrane:"#5f8f78",cyto:"#eef5f0",nucleus:"#8d6bb8",mito:"#cf6a4e",chloro:"#4f9c5c",golgi:"#c9902f",er:"#7c8fb8",ribo:"#4a4a55",vac:"#6ba9cf",dna:"#3a6ea5",protein:"#b3583f",virus:"#a35c8e"};
+
+/* ---------- helpers: soft, organic shapes ---------- */
+function blobPts(n=78,seed=1){
+  const p=[];
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2;
+    const r=100*(1+0.030*Math.sin(3*a+0.7)+0.016*Math.sin(5*a+2.1)+0.010*Math.sin(7*a+4.0));
+    p.push([Math.cos(a)*r,Math.sin(a)*r]);
+  }
+  return p;
+}
+function smoothPath(p){
+  const n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let d=`M${m(p[n-1],p[0]).map(v=>v.toFixed(2)).join(" ")}`;
+  for(let i=0;i<n;i++){const c=p[i],q=m(p[i],p[(i+1)%n]);d+=` Q${c[0].toFixed(2)} ${c[1].toFixed(2)} ${q[0].toFixed(2)} ${q[1].toFixed(2)}`}
+  return d+"Z";
+}
+function rnd(seed){let s=seed;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}}
+/* phospholipid bilayer along a closed point chain — two leaflets, tails toward the middle */
+function lipidRing(pts){
+  const heads=[],tails=[],n=pts.length;
+  for(const s of [1,-1]){
+    for(let i=0;i<n;i++){
+      const p=pts[i],q=pts[(i+1)%n],o=pts[(i-1+n)%n];
+      const r=Math.hypot(p[0],p[1])||1,ux=p[0]/r,uy=p[1]/r;
+      let tx=q[0]-o[0],ty=q[1]-o[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+      const hx=p[0]+ux*4.6*s,hy=p[1]+uy*4.6*s;
+      heads.push(`<circle cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="1.15" fill="#6f9b85" stroke="#4e7a66" stroke-width=".45"/>`);
+      for(const off of [-0.75,0.75]){
+        const ax=p[0]+ux*3.2*s+tx*off, ay=p[1]+uy*2.7*s+ty*off;
+        const bx=p[0]+ux*0.35*s+tx*off*0.4+ux*off*0.5, by=p[1]+uy*0.35*s+ty*off*0.4+uy*off*0.5;
+        const cx=(ax+bx)/2+tx*off*0.9, cy=(ay+by)/2+ty*off*0.9;
+        tails.push(`<path d="M${ax.toFixed(2)} ${ay.toFixed(2)} Q${cx.toFixed(2)} ${cy.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)}" fill="none" stroke="#9cbba8" stroke-width=".62" stroke-linecap="round"/>`);
+      }
+    }
+  }
+  return tails.join("")+heads.join("");
+}
+/* frie ribosomer — kun hvor der er plads: inde i cellen, uden om organellerne */
+function freeRibosomes(){
+  const R=rnd(7),out=[];
+  const zones=[            /* x, y, r — organellernes sikkerhedszoner */
+    [-18,-16,37],          /* kerne */
+    [44,22,33],            /* mitokondrie */
+    [-40,38,29],           /* mitokondrie */
+    [-4,58,21],            /* vakuole */
+    [-52,-46,22],          /* Golgi */
+    [35,-48,30]            /* ER */
+  ];
+  const free=(x,y)=>{
+    if(x*x+y*y > 74*74) return false;
+    for(const [zx,zy,zr] of zones) if((x-zx)**2+(y-zy)**2 < zr*zr) return false;
+    return true;
+  };
+  const dots=[];
+  let guard=0;
+  while(dots.length<20 && guard++<3000){
+    const a=R()*Math.PI*2,rr=26+R()*48;
+    const x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+    if(!free(x,y)) continue;
+    if(dots.some(([dx,dy])=>(x-dx)**2+(y-dy)**2 < 100)) continue;
+    dots.push([x,y]);
+  }
+  for(const [x,y] of dots)
+    out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="${C.ribo}" opacity=".5"/>`);
+  return out.join("");
+}
+
+/* ---------- primitives: each returns inner svg markup in local coords, base 100 tall ---------- */
+let mitoClipId=1;
+const PR={
+ cell:{label:"Cell",draw:()=>{
+  const pts=blobPts(150);
+  return `<path d="${smoothPath(pts)}" fill="${C.cyto}"/>`
+   +lipidRing(pts)
+   +freeRibosomes()
+   +`<g transform="translate(-18 -16)">${PR.nucleus.draw(62)}</g>`
+   +`<g transform="translate(40 18) scale(.50)">${PR.mito.draw()}</g>`
+   +`<g transform="translate(-38 36) scale(.40)">${PR.mito.draw()}</g>`
+   +`<g transform="translate(18 -50) scale(.36)">${PR.er.draw()}</g>`
+   +`<g transform="translate(-52 -46) scale(.32)">${PR.golgi.draw()}</g>`
+   +`<g transform="translate(-4 58) scale(.40)">${PR.vac.draw()}</g>`
+ }},
+ nucleus:{label:"Nucleus",draw:(s=100)=>{
+  const r=s/2,ring=s/28,R=rnd(3);
+  const pores=[...Array(30)].map((_,i)=>{const a=i/30*Math.PI*2;return `<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${(ring*0.85).toFixed(1)}" fill="#f4eefb" stroke="${C.nucleus}" stroke-width="${(s/190).toFixed(1)}" opacity=".95"/>`}).join("");
+  const chrom=[0,1,2].map(i=>{
+    const a=i*2.1+0.5,rr=r*0.62,x0=Math.cos(a)*rr,y0=Math.sin(a)*rr;
+    const dx=Math.cos(a+1.9)*r*0.5,dy=Math.sin(a+1.9)*r*0.5;
+    return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} c${dx.toFixed(1)} ${(dy*0.4).toFixed(1)} ${(dx*0.9).toFixed(1)} ${(dy*1.1).toFixed(1)} ${(dx*1.5).toFixed(1)} ${(dy*1.4).toFixed(1)}" fill="none" stroke="${C.nucleus}" stroke-width="${(s/34).toFixed(1)}" stroke-linecap="round" opacity=".33"/>`;
+  }).join("");
+  const nucR=r*0.26;
+  return `<circle r="${r}" fill="${C.nucleus}" opacity=".30"/>`
+   +`<circle r="${r}" fill="none" stroke="${C.nucleus}" stroke-width="${ring*0.75}" opacity=".95"/>`
+   +`<circle r="${r-ring}" fill="none" stroke="${C.nucleus}" stroke-width="${ring*0.55}" opacity=".7"/>`
+   +chrom
+   +`<path d="M${(-nucR*1.1).toFixed(1)} 0 a${nucR.toFixed(1)} ${nucR.toFixed(1)} 0 1 0 ${(nucR*0.5).toFixed(1)} ${(-nucR*0.8).toFixed(1)} a${(nucR*0.75).toFixed(1)} ${(nucR*0.75).toFixed(1)} 0 1 0 ${(nucR*0.6).toFixed(1)} ${(nucR*0.8).toFixed(1)}Z" fill="#5d3f86" opacity=".75"/>`
+   +pores;
+ }},
+ mito:{label:"Mitochondrion",draw:()=>{
+  /* Cross-section with a three-dimensional matrix: radial light from the top-left corner,
+     a shadow along the inner membrane and shaded cristae. The Krebs cycle is drawn
+     as a ring in the matrix, and the electron transport chain runs along the inner
+     membrane as complexes I-IV with ATP synthase at the end. */
+  const shape="M-52 0 C-52 -28 -20 -34 8 -32 C40 -30 54 -16 52 2 C50 22 28 34 -6 32 C-36 30 -52 22 -52 0Z";
+  const inner="M-45 0 C-45 -23 -18 -28 7 -26 C35 -24 46 -13 45 2 C43 19 25 28 -5 26 C-31 24 -45 18 -45 0Z";
+  const uid="mito"+(mitoClipId++), gid=uid+"g", cid=uid+"c", mid=uid+"a";
+  const MT={out:"#bd5f52",outF:"#fbeae5",sp:"#fdf2ee",cris:"#c4778b",crisD:"#a2536b",
+            mat1:"#f7fdfc",mat2:"#d6ecea",mat3:"#a3c8c6",dna:"#8b7fb5",etc:"#d98d9e",kreb:"#7ba9a6"};
+  /* cristae: curved, U-shaped folds from above, clipped to the inner region */
+  const crisDef=[[-14,2.6,1,15,1.4],[-2,2.5,1,17,1.2],[10,2.6,1,14,1.5],[22,2.2,1,9,1.4]];
+  const crisPath=(x,w,top,d,tilt)=>{
+    const s0=top?-52:52, tip=top?-d:d, md=(s0+tip)/2;
+    return `M${x-w} ${s0} C${(x-w+tilt).toFixed(1)} ${md.toFixed(1)} ${(x-w*1.4).toFixed(1)} ${tip.toFixed(1)} ${x} ${(tip+(top?-w*0.95:w*0.95)).toFixed(1)}`
+      +` C${(x+w*1.4).toFixed(1)} ${tip.toFixed(1)} ${(x+w+tilt).toFixed(1)} ${md.toFixed(1)} ${x+w} ${s0}`;
+  };
+  const cris=crisDef.map(c=>`<path d="${crisPath(...c)}" fill="none" stroke="${MT.crisD}" stroke-width="5.6" stroke-linejoin="round" stroke-linecap="round" opacity=".16" transform="translate(1 1.3)"/>`).join("")
+   +crisDef.map(c=>`<path d="${crisPath(...c)}" fill="none" stroke="${MT.cris}" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round"/>`).join("")
+   +crisDef.map(c=>`<path d="${crisPath(c[0],Math.max(0.6,c[1]-0.8),c[2],c[3]-1.1,0)}" fill="none" stroke="#f0f9f8" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+  /* The Krebs cycle: 8 steps in a ring with arrows */
+  const KX=-24, KY=3, KR=11.5;
+  let krebs=`<circle cx="${KX}" cy="${KY}" r="${KR}" fill="none" stroke="${MT.kreb}" stroke-width="1.5" opacity=".55"/>`
+   +`<circle cx="${KX}" cy="${KY}" r="${KR}" fill="none" stroke="${MT.kreb}" stroke-width="2.2" stroke-dasharray="4.6 4.4" opacity=".85"/>`;
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;krebs+=`<circle cx="${(KX+Math.cos(a)*KR).toFixed(1)}" cy="${(KY+Math.sin(a)*KR).toFixed(1)}" r="1.9" fill="#5d8f8c"/>`;}
+  krebs+=`<path d="M${KX+KR*0.55} ${KY-KR*0.9} A${KR*1.1} ${KR*1.1} 0 0 1 ${KX+KR*0.9} ${KY+KR*0.45}" fill="none" stroke="#5d8f8c" stroke-width="1.4" marker-end="url(#${mid})"/>`
+   +`<text x="${KX}" y="${(KY-0.4).toFixed(1)}" font-size="4.3" text-anchor="middle" fill="#3f6360" font-family="system-ui,sans-serif" font-weight="600">Krebs cycle</text>`
+   +`<text x="${KX}" y="${(KY+4.8).toFixed(1)}" font-size="4.3" text-anchor="middle" fill="#3f6360" font-family="system-ui,sans-serif" font-weight="600">cyklus</text>`;
+  /* electron transport chain along the inner membrane, complexes I-IV + ATP synthase */
+  const cx=[[-2,20.5],[9,21.5],[20,19.5],[30,15.5]];
+  const rn=["I","II","III","IV"];
+  let etc="";
+  cx.forEach(([x,y],i)=>{
+    etc+=`<rect x="${(x-3.1).toFixed(1)}" y="${(y-4).toFixed(1)}" width="6.2" height="8" rx="1.6" fill="${MT.etc}" stroke="#a2536b" stroke-width=".9"/>`
+      +`<text x="${x}" y="${(y+1.5).toFixed(1)}" font-size="3.8" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700">${rn[i]}</text>`;
+    if(i>0){const [px,py]=cx[i-1];
+      etc+=`<path d="M${(px+3.4).toFixed(1)} ${(py-0.8).toFixed(1)} L${(x-3.8).toFixed(1)} ${(y-0.8).toFixed(1)}" stroke="#8e4a5f" stroke-width="1.2" marker-end="url(#${mid})"/>`;}
+  });
+  etc+=`<path d="M36 12 L36 17.5" stroke="#8e4a5f" stroke-width="1.2" marker-end="url(#${mid})"/>`
+   +`<circle cx="36" cy="9.4" r="3.6" fill="${MT.etc}" stroke="#a2536b" stroke-width=".9"/>`
+   +`<text x="36" y="10.8" font-size="3.8" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700">V</text>`
+   +`<text x="13" y="14" font-size="4.6" text-anchor="middle" fill="#3f6360" font-family="system-ui,sans-serif" font-weight="600">ETC</text>`;
+  /* matrix: DNA loop and ribosomes */
+  const dna=`<path d="M4 -6 c4 -6 9 -2 6 4 c-3 6 4 6 8 1 c3 -4 7 -1 5 4" fill="none" stroke="${MT.dna}" stroke-width="1.7" stroke-linecap="round" opacity=".7"/>`;
+  const ribos=[[-8,-12],[6,-14],[18,-8],[-14,-4],[27,-2],[-38,10],[-30,16],[12,6],[-2,10],[24,6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#7c6f9e" opacity=".55"/><circle cx="${(x-0.5).toFixed(1)}" cy="${(y-0.5).toFixed(1)}" r=".6" fill="#fff" opacity=".65"/>`).join("");
+  return `<defs>`
+   +`<radialGradient id="${gid}" cx="32%" cy="26%" r="82%"><stop offset="0" stop-color="${MT.mat1}"/><stop offset=".52" stop-color="${MT.mat2}"/><stop offset="1" stop-color="${MT.mat3}"/></radialGradient>`
+   +`<linearGradient id="${gid}o" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#fdf3ef"/><stop offset="1" stop-color="#f2d3ca"/></linearGradient>`
+   +`<radialGradient id="${gid}i" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#7fa9a7" stop-opacity="0"/><stop offset="1" stop-color="#5f8b89" stop-opacity=".45"/></radialGradient>`
+   +`<marker id="${mid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8e4a5f"/></marker>`
+   +`<clipPath id="${cid}"><path d="${inner}"/></clipPath></defs>`
+   +`<path d="${shape}" fill="url(#${gid}o)" stroke="${MT.out}" stroke-width="3.2"/>`
+   +`<path d="${shape}" fill="${MT.sp}"/>`
+   +`<path d="${inner}" fill="url(#${gid})" stroke="${MT.cris}" stroke-width="2.8"/>`
+   +`<g clip-path="url(#${cid})">`+cris+dna
+   +`<ellipse cx="2" cy="4" rx="44" ry="26" fill="url(#${gid}i)" pointer-events="none"/>`
+   +krebs+etc+ribos+`</g>`
+   +`<path d="${inner}" fill="none" stroke="${MT.cris}" stroke-width="2.2"/>`
+   +`<path d="M-38 -16 C-30 -27 -8 -27 3 -21" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity=".33"/>`
+   +`<path d="M-44 10 C-40 20 -22 26 -6 26" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".16"/>`;
+ }},
+ chloro:{label:"Chloroplast",draw:()=>{
+  const grana=[[-28,-9,0],[-3,-15,1],[17,3,0]].map(([gx,gy,tilt])=>
+    `<g transform="translate(${gx} ${gy}) rotate(${tilt?10:-8})">`+[...Array(5)].map((_,i)=>`<rect x="-10" y="${(i*4.4-9).toFixed(1)}" width="20" height="2.6" rx="1.3" fill="#2f7a3f" opacity=".82"/>`).join("")+`</g>`).join("");
+  return `<ellipse rx="52" ry="29" fill="#dcecd6" stroke="${C.chloro}" stroke-width="3.2" transform="rotate(-10)"/>`
+   +`<ellipse rx="45" ry="23" fill="none" stroke="${C.chloro}" stroke-width=".9" opacity=".55" transform="rotate(-10)"/>`
+   +`<g transform="rotate(-10)">`
+   +`<path d="M-30 0 Q-17 4 -4 -6" fill="none" stroke="#4f9c5c" stroke-width="1.5" opacity=".65"/>`
+   +`<path d="M-4 -6 Q7 -2 18 4" fill="none" stroke="#4f9c5c" stroke-width="1.5" opacity=".65"/>`
+   +grana
+   +`<ellipse cx="34" cy="12" rx="8" ry="5" fill="#f0e6c8" opacity=".9"/></g>`;
+ }},
+ golgi:{label:"Golgi",draw:()=>{
+  const cis=[[-34,-22,66,-11],[-40,-9,78,-12],[-34,4,66,-10],[-24,16,46,-8]];
+  const body=cis.map(([x,y,w,b])=>
+    `<path d="M${x} ${y} Q${x+w/2} ${y+b} ${x+w} ${y}" fill="none" stroke="${C.golgi}" stroke-width="10" stroke-linecap="round"/>`
+   +`<path d="M${x} ${y} Q${x+w/2} ${y+b} ${x+w} ${y}" fill="none" stroke="#f6e8c8" stroke-width="5.4" stroke-linecap="round"/>`
+   +`<circle cx="${x}" cy="${y}" r="5.2" fill="#f0d9a8" stroke="${C.golgi}" stroke-width="1.8"/>`
+   +`<circle cx="${x+w}" cy="${y}" r="5.2" fill="#f0d9a8" stroke="${C.golgi}" stroke-width="1.8"/>`).join("");
+  const ves=[[-50,26,4.4],[-42,34,2.8],[30,24,5],[40,16,3.2],[2,30,3.8],[-12,26,2.6]].map(([x,y,r])=>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6e8c8" stroke="${C.golgi}" stroke-width="1.6"/>`).join("");
+  return body+ves;
+ }},
+ er:{label:"Endopl. reticulum",draw:()=>{
+  const rib=[];const R=rnd(11);
+  const ribbons=[[-6,-24,96,10],[-10,-6,102,11],[-4,12,92,10],[2,28,74,9]];
+  const b=ribbons.map(([x,y,w,h])=>
+    `<path d="M${x} ${y+h/2} Q${x+w/2} ${y-h/2} ${x+w} ${y+h/2}" fill="#e2e7f2" stroke="${C.er}" stroke-width="2.6" stroke-linecap="round"/>`).join("");
+  for(let i=0;i<26;i++){
+    const [x,y,w,h]=ribbons[i%4];
+    const t=R();
+    rib.push(`<circle cx="${(x+8+t*(w-16)).toFixed(1)}" cy="${(y-h/2+1.6).toFixed(1)}" r="1.9" fill="${C.ribo}"/>`);
+  }
+  return b+rib.join("");
+ }},
+ ribo:{label:"Ribosome",draw:()=>`
+  <path d="M-26 6 C-26 -8 -12 -14 4 -12 C20 -10 26 0 25 9 C24 20 8 24 -8 22 C-20 20 -26 16 -26 6Z" fill="#8a8a96" opacity=".75"/>
+  <path d="M-16 -14 C-16 -24 -6 -28 4 -26 C14 -24 16 -16 14 -12 C6 -8 -8 -8 -16 -14Z" fill="#6a6a78"/>`},
+ vac:{label:"Vacuole",draw:()=>`
+  <circle r="42" fill="${C.vac}" opacity=".22"/><circle r="42" fill="none" stroke="${C.vac}" stroke-width="2.4"/><circle r="41" fill="none" stroke="${C.vac}" stroke-width="1" opacity=".55"/>
+  <path d="M-26 -14 a20 20 0 0 1 20 -14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+  <circle r="30" fill="#ffffff" opacity=".18"/>`},
+ dna:{label:"DNA",draw:()=>`
+  <g fill="none" stroke="${C.dna}" stroke-width="6" stroke-linecap="round">
+   ${[...Array(6)].map((_,i)=>`<path d="M${-40+i*16} -26 C${-28+i*16} -10 ${-52+i*16} 10 ${-40+i*16} 26"/>`).join("")}
+   ${[...Array(6)].map((_,i)=>`<path d="M${-40+i*16} -26 C${-52+i*16} -10 ${-28+i*16} 10 ${-40+i*16} 26"/>`).join("")}</g>
+  <g stroke="#7ea8cf" stroke-width="3">${[...Array(5)].map((_,i)=>`<line x1="${-32+i*16}" y1="0" x2="${-24+i*16}" y2="0"/>`).join("")}</g>`},
+ protein:{label:"Protein",draw:()=>`
+  <path d="M-46 12 C-30 -18 6 -30 26 -8 C46 14 14 30 -6 22 C-24 16 -22 42 4 40" fill="none" stroke="${C.protein}" stroke-width="15" stroke-linecap="round" opacity=".9"/>
+  <circle cx="-6" cy="22" r="9" fill="#fff" opacity=".35"/>`},
+ virus:{label:"Virus",draw:()=>`
+  <circle r="34" fill="${C.virus}" opacity=".9"/>
+  <g stroke="${C.virus}" stroke-width="6" stroke-linecap="round">${[...Array(12)].map((_,i)=>{const a=i*Math.PI/6,x=Math.cos(a),y=Math.sin(a);return `<line x1="${(x*34).toFixed(1)}" y1="${(y*34).toFixed(1)}" x2="${(x*48).toFixed(1)}" y2="${(y*48).toFixed(1)}"/><circle cx="${(x*52).toFixed(1)}" cy="${(y*52).toFixed(1)}" r="4" fill="${C.virus}"/>`}).join("")}</g>
+  <circle r="12" fill="#fff" opacity=".4"/>`},
+ bact:{label:"Bacterium",draw:()=>`
+  <rect x="-50" y="-24" width="100" height="48" rx="22" fill="#dfeed4" stroke="#8fb64f" stroke-width="3.4"/>
+  <rect x="-43" y="-17" width="86" height="34" rx="15" fill="none" stroke="#8fb64f" stroke-width="1.1" opacity=".7"/>
+  <path d="M-24 -4 C-14 -16 6 -16 12 -4 C18 6 2 12 -8 8 C-16 5 -14 14 2 12" fill="none" stroke="#7aa03f" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <g stroke="#8fb64f" stroke-width="3" stroke-linecap="round"><path d="M50 2 C62 -4 60 -14 70 -18 C80 -22 76 -6 86 -8" fill="none"/><line x1="-50" y1="8" x2="-68" y2="16"/><line x1="-46" y1="-10" x2="-66" y2="-16"/></g>`},
+ hex:{label:"Benzene ring",draw:()=>{
+   const p=[];for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;p.push([Math.cos(a)*44,Math.sin(a)*44]);}
+   return `<polygon points="${p.map(q=>q.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="#fff" stroke="#3a3a44" stroke-width="5"/>`+
+   `<circle r="27" fill="none" stroke="#3a3a44" stroke-width="4"/>`}},
+ chain:{label:"Carbon chain",draw:()=>{
+   const p=[];for(let i=0;i<6;i++)p.push([-50+i*20,(i%2?-16:16)]);
+   return `<polyline points="${p.map(q=>q.join(",")).join(" ")}" fill="none" stroke="#3a3a44" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`}},
+ atom:{label:"Atom",draw:()=>`
+  <circle r="16" fill="#3a3a44"/><g fill="none" stroke="#7f8fa6" stroke-width="3"><ellipse rx="42" ry="16"/><ellipse rx="42" ry="16" transform="rotate(60)"/><ellipse rx="42" ry="16" transform="rotate(120)"/></g>`},
+ bond:{label:"Double bond",draw:()=>`
+  <line x1="-40" y1="-7" x2="40" y2="-7" stroke="#3a3a44" stroke-width="5"/><line x1="-40" y1="7" x2="40" y2="7" stroke="#3a3a44" stroke-width="5"/>`},
+ helix:{label:"Alpha helix",draw:()=>`
+  <path d="M-30 -34 C10 -20 10 20 -30 34 M-14 -38 C26 -20 26 20 -14 38" fill="none" stroke="#3a6ea5" stroke-width="6" stroke-linecap="round"/>`},
+ /* phospholipid bilayer as a single motif: two rows of heads with tails toward the middle */
+ memb:{label:"Lipid bilayer",draw:()=>{
+  const xs=[],n=11;
+  for(let i=0;i<n;i++)xs.push(-44+i*8.8);
+  const tails=[],heads=[];
+  xs.forEach(x=>{
+    for(const s of [1,-1]){
+      heads.push(`<circle cx="${x.toFixed(1)}" cy="${(s*9).toFixed(1)}" r="3.1" fill="#6f9b85" stroke="#4e7a66" stroke-width="1"/>`);
+      for(const off of [-1.3,1.3]){
+        tails.push(`<path d="M${(x+off*0.55).toFixed(1)} ${(s*6).toFixed(1)} q${(off*1.6).toFixed(1)} ${(-s*3).toFixed(1)} ${(off*0.5).toFixed(1)} ${(-s*5.4).toFixed(1)}" fill="none" stroke="#9cbba8" stroke-width="1.15" stroke-linecap="round"/>`);
+      }
+    }
+  });
+  return tails.join("")+heads.join("");
+ }}
+};
+
+const CELL_ORDER=["cell","nucleus","mito","chloro","golgi","er","ribo","vac","dna","protein","virus","bact","memb"];
+const MOL_ORDER=["hex","chain","atom","bond","helix","protein","dna"];
+
+/* ---------- partikler: kvarker, leptoner, nukleoner og fotoner ---------- */
+const PARTCOL={up:"#d9534f",down:"#3d7bd6",strange:"#8a5cc4",charm:"#e08a2e",bottom:"#2f8f7a",top:"#b03a72"};
+function quarkFigure(sym,charge,key){
+  const col=PARTCOL[key];
+  return `<circle r="31" fill="${col}" opacity=".13"/>`
+   +`<circle r="21" fill="${col}"/>`
+   +`<circle cx="-7" cy="-8" r="6.5" fill="#fff" opacity=".3"/>`
+   +`<text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${sym}</text>`
+   +`<text x="0" y="45" text-anchor="middle" font-size="13" font-weight="600" fill="${col}" font-family="system-ui,sans-serif">${charge}</text>`;
+}
+function nucleonFigure(kind){
+  const q=kind==="p"?[["u","up"],["u","up"],["d","down"]]:[["u","up"],["d","down"],["d","down"]];
+  const main=kind==="p"?"#c94f4a":"#5a6b86";
+  const pos=[[0,-13],[-14,11],[14,11]];
+  return `<circle r="30" fill="${main}" opacity=".12"/>`
+   +`<circle r="26" fill="#fff" stroke="${main}" stroke-width="2.6"/>`
+   +q.map((x,i)=>`<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="10.5" fill="${PARTCOL[x[1]]}"/>`
+     +`<text x="${pos[i][0]}" y="${pos[i][1]+1}" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${x[0]}</text>`).join("")
+   +`<text x="0" y="-44" text-anchor="middle" font-size="16" font-weight="700" fill="${main}" font-family="system-ui,sans-serif">${kind==="p"?"+":"0"}</text>`;
+}
+function photonFigure(lam,col,w,cap){
+  let d="";
+  for(let x=-56;x<=56;x+=1){const y=-17*Math.sin(2*Math.PI*(x+56)/lam);d+=(x===-56?"M":"L")+x.toFixed(1)+" "+y.toFixed(1);}
+  return `<line x1="-58" y1="0" x2="58" y2="0" stroke="#c9ccd4" stroke-width="1" stroke-dasharray="3 3"/>`
+   +`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`
+   +`<text x="0" y="40" text-anchor="middle" font-size="12" font-weight="600" fill="${col}" font-family="system-ui,sans-serif">${cap}</text>`;
+}
+Object.assign(PR,{
+  q_up:{label:"Up quark (u)",draw:()=>quarkFigure("u","+⅔","up")},
+  q_down:{label:"Down quark (d)",draw:()=>quarkFigure("d","−⅓","down")},
+  q_strange:{label:"Strange quark (s)",draw:()=>quarkFigure("s","−⅓","strange")},
+  q_charm:{label:"Charm quark (c)",draw:()=>quarkFigure("c","+⅔","charm")},
+  q_bottom:{label:"Bottom quark (b)",draw:()=>quarkFigure("b","−⅓","bottom")},
+  q_top:{label:"Top quark (t)",draw:()=>quarkFigure("t","+⅔","top")},
+  p_e:{label:"Electron (e⁻)",draw:()=>`
+   <circle r="31" fill="#3d7bd6" opacity=".12"/>
+   <circle r="20" fill="#3d7bd6"/>
+   <circle cx="-6" cy="-7" r="6" fill="#fff" opacity=".3"/>
+   <text x="0" y="0" text-anchor="middle" dominant-baseline="central" font-size="17" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">e⁻</text>
+   <ellipse rx="42" ry="15" fill="none" stroke="#7f93b3" stroke-width="2" stroke-dasharray="5 4" transform="rotate(-24)"/>`},
+  p_p:{label:"Proton (uud)",draw:()=>nucleonFigure("p")},
+  p_n:{label:"Neutron (udd)",draw:()=>nucleonFigure("n")},
+  ph_radio:{label:"Photon — radio wave",draw:()=>photonFigure(88,"#6a7f9c",3.4,"λ ≈ 1 m")},
+  ph_micro:{label:"Photon — microwave",draw:()=>photonFigure(58,"#7d8fa8",3.2,"λ ≈ 1 cm")},
+  ph_ir:{label:"Photon — infrared",draw:()=>photonFigure(36,"#c05a3a",3,"λ ≈ 10 µm")},
+  ph_vis:{label:"Photon — visible light",draw:()=>photonFigure(23,"#3f8f74",2.9,"λ ≈ 500 nm")},
+  ph_uv:{label:"Photon — ultraviolet",draw:()=>photonFigure(16,"#7a4fc4",2.7,"λ ≈ 300 nm")},
+  ph_x:{label:"Photon — X-ray",draw:()=>photonFigure(11,"#35578f",2.5,"λ ≈ 1 nm")},
+  ph_gamma:{label:"Photon — gamma ray",draw:()=>photonFigure(7,"#8e2b6a",2.3,"λ ≈ 1 pm")}
+});
+const PART_ORDER=["q_up","q_down","q_strange","q_charm","q_bottom","q_top","p_e","p_p","p_n","ph_radio","ph_micro","ph_ir","ph_vis","ph_uv","ph_x","ph_gamma"];
+const FIGURE_ORDER=[...MOL_ORDER,...PART_ORDER];
+
+/* ---------- molekyldatabase: 2D-koordinater fra RDKit, tegnet som skeletal formula ---------- */
+const MOLDATA=[{"n":"Glucose (α-D-glucopyranose)","c":"Carbohydrate","d":"Blood sugar; fuel for glycolysis.","f":"C6H12O6","a":[[24.8,4.9,"","C"],[10.3,8.8,"","C"],[7.7,-6.0,"","C"],[-6.4,-11.1,"","C"],[-17.9,-1.5,"","C"],[-15.3,13.3,"","C"],[-1.2,18.4,"O","O"],[-17.9,28.0,"OH","O"],[-32.0,3.6,"OH","O"],[-17.8,-20.8,"OH","O"],[10.3,-20.8,"OH","O"],[39.3,1.0,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[5,7,1],[4,8,1],[3,9,1],[2,10,1],[0,11,1],[6,1,1]],"ref":"C6H12O6"},{"n":"Fructose (β-D-fructofuranose)","c":"Carbohydrate","d":"Fruit sugar; part of sucrose.","f":"C6H12O6","a":[[25.3,6.2,"","C"],[10.3,6.9,"","C"],[9.9,-8.0,"","C"],[-4.5,-12.3,"","C"],[-13.0,0.1,"","C"],[-3.8,12.0,"O","O"],[-23.8,10.5,"","C"],[-34.7,20.9,"OH","O"],[-23.5,-10.5,"OH","O"],[-17.7,-19.4,"OH","O"],[12.5,-22.8,"OH","O"],[40.3,5.5,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,1],[4,8,1],[3,9,1],[2,10,1],[0,11,1],[5,1,1]],"ref":"C6H12O6"},{"n":"Ribose","c":"Carbohydrate","d":"Sugar component of RNA.","f":"C5H10O5","a":[[21.5,2.6,"","C"],[7.6,8.1,"","C"],[2.3,-6.0,"","C"],[-12.7,-5.3,"","C"],[-16.7,9.1,"","C"],[-4.2,17.4,"O","O"],[-23.6,22.4,"OH","O"],[-27.5,-7.8,"OH","O"],[0.1,-20.8,"OH","O"],[35.5,-2.9,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[3,7,1],[2,8,1],[0,9,1],[5,1,1]],"ref":"C5H10O5"},{"n":"Glycerol","c":"Lipid","d":"Backbone of triglycerides and phospholipids.","f":"C3H8O3","a":[[14.1,-0.7,"","C"],[-0.7,1.8,"","C"],[-15.5,4.4,"","C"],[-30.3,6.9,"OH","O"],[-3.2,-12.9,"OH","O"],[28.9,-3.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[1,4,1],[0,5,1]],"ref":"C3H8O3"},{"n":"Pyruvate","c":"Metabolite","d":"End product of glycolysis; entry to the citric acid cycle.","f":"C3H3O3-","a":[[11.6,1.4,"","C"],[-1.6,-5.8,"","C"],[-1.9,-20.8,"O","O"],[-14.4,2.0,"","C"],[-27.5,-5.3,"O","O"],[-14.1,17.0,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,2],[3,5,1]],"ref":"C3H3O3-"},{"n":"Lactate","c":"Metabolite","d":"Anaerobic glycolysis; Cori cycle.","f":"C3H5O3-","a":[[14.9,1.2,"","C"],[0.3,-2.0,"","C"],[-14.4,-5.3,"","C"],[-18.9,-19.6,"O","O"],[-24.5,5.8,"O−","O"],[-3.0,12.6,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1]],"ref":"C3H5O3-"},{"n":"Citrate","c":"Metabolite","d":"First step of the citric acid cycle (TCA).","f":"C6H5O7-3","a":[[-12.5,-1.8,"","C"],[-26.6,3.4,"","C"],[-38.1,-6.2,"O","O"],[-29.1,18.2,"O−","O"],[1.6,-7.0,"","C"],[6.8,7.1,"","C"],[12.0,21.1,"","C"],[2.4,32.7,"O","O"],[26.8,23.7,"O−","O"],[15.7,-12.2,"","C"],[28.3,-4.1,"O","O"],[18.2,-27.0,"O−","O"],[-3.6,-21.1,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[0,4,1],[4,5,1],[5,6,1],[6,7,2],[6,8,1],[4,9,1],[9,10,2],[9,11,1],[4,12,1]],"ref":"C6H5O7-3"},{"n":"α-Ketoglutarate","c":"Metabolite","d":"TCA intermediate; amino acid transamination.","f":"C5H4O5-2","a":[[2.1,-3.2,"","C"],[-12.6,-0.4,"","C"],[-27.3,2.5,"","C"],[-37.2,-8.8,"O","O"],[-32.2,16.7,"O−","O"],[16.8,-6.1,"","C"],[21.7,-20.3,"O","O"],[26.7,5.2,"","C"],[41.4,2.3,"O","O"],[21.8,19.4,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[5,6,2],[5,7,1],[7,8,2],[7,9,1]],"ref":"C5H6O5"},{"n":"Succinate","c":"Metabolite","d":"TCA intermediate; feeds the respiratory chain via FAD.","f":"C4H4O4-2","a":[[7.5,0.0,"","C"],[-7.5,0.0,"","C"],[-22.5,0.0,"","C"],[-30.0,-13.0,"O","O"],[-30.0,13.0,"O−","O"],[22.5,-0.0,"","C"],[30.0,13.0,"O","O"],[30.0,-13.0,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[5,6,2],[5,7,1]],"ref":"C4H4O4-2"},{"n":"Fumarate","c":"Metabolite","d":"TCA intermediate; hydrated to malate.","f":"C4H2O4-2","a":[[-5.9,-4.6,"","C"],[5.9,4.6,"","C"],[19.8,-0.9,"","C"],[22.0,-15.8,"O","O"],[31.6,8.4,"O−","O"],[-19.8,0.9,"","C"],[-22.0,15.8,"O","O"],[-31.6,-8.4,"O−","O"]],"b":[[0,1,2],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[5,6,2],[5,7,1]],"ref":"C4H2O4-2"},{"n":"Malate","c":"Metabolite","d":"TCA intermediate; oxidised to oxaloacetate.","f":"C4H4O5-2","a":[[9.2,-0.6,"","C"],[-5.7,-2.5,"","C"],[-20.5,-4.4,"","C"],[-26.3,-18.2,"O","O"],[-29.6,7.6,"O−","O"],[-7.5,12.4,"OH","O"],[24.1,1.3,"","C"],[29.9,15.1,"O","O"],[33.2,-10.6,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1],[0,6,1],[6,7,2],[6,8,1]],"ref":"C4H6O5"},{"n":"Oxaloacetate","c":"Metabolite","d":"TCA intermediate; gluconeogenesis.","f":"C4H2O5-2","a":[[5.6,-2.0,"","C"],[-8.7,-6.4,"","C"],[-12.1,-21.0,"O","O"],[-19.7,3.8,"","C"],[-34.1,-0.6,"O","O"],[-16.4,18.4,"O−","O"],[19.9,2.4,"","C"],[23.3,17.1,"O","O"],[30.9,-7.8,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,2],[3,5,1],[0,6,1],[6,7,2],[6,8,1]],"ref":"C4H4O5"},{"n":"Acetyl-CoA","c":"Coenzyme","d":"Central acetyl donor; feeds fatty acids and acetyl into the TCA.","f":"C23H38N7O17P3S","a":[[-99.2,38.5,"","C"],[-99.8,23.5,"","C"],[-113.1,16.5,"O","O"],[-87.1,15.5,"S","S"],[-87.7,0.5,"","C"],[-88.3,-14.5,"","C"],[-88.8,-29.4,"NH","N"],[-76.9,-38.5,"","C"],[-80.0,-53.2,"O","O"],[-62.6,-33.9,"","C"],[-48.3,-29.3,"","C"],[-34.0,-24.7,"NH","N"],[-29.6,-10.4,"","C"],[-18.3,-17.8,"O","O"],[-37.7,2.2,"","C"],[-28.7,14.2,"","C"],[-19.5,2.3,"","C"],[-39.8,24.2,"","C"],[-19.6,26.1,"","C"],[-10.5,38.1,"O","O"],[4.1,41.4,"P","P"],[0.7,56.0,"O","O"],[9.9,27.6,"OH","O"],[18.7,44.7,"O","O"],[30.7,35.7,"P","P"],[21.6,23.7,"O","O"],[39.7,47.6,"OH","O"],[42.6,26.6,"O","O"],[43.4,11.6,"","C"],[44.1,-3.4,"","C"],[44.3,-18.4,"","C"],[58.7,-22.8,"","C"],[67.3,-10.5,"","C"],[58.3,1.5,"O","O"],[78.3,-0.3,"N","N"],[76.5,14.6,"","C"],[90.1,20.9,"N","N"],[100.3,9.9,"","C"],[115.3,10.1,"","C"],[123.0,-2.8,"N","N"],[115.7,-15.9,"","C"],[100.7,-16.1,"N","N"],[93.0,-3.2,"","C"],[122.6,23.2,"NH₂","N"],[52.8,-36.6,"OH","O"],[29.4,-19.6,"O","O"],[20.7,-31.9,"P","P"],[8.8,-22.8,"O","O"],[33.0,-40.5,"OH","O"],[12.1,-44.2,"OH","O"],[-51.1,9.1,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,2],[7,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,2],[12,14,1],[14,15,1],[15,16,1],[15,17,1],[15,18,1],[18,19,1],[19,20,1],[20,21,2],[20,22,1],[20,23,1],[23,24,1],[24,25,2],[24,26,1],[24,27,1],[27,28,1],[28,29,1],[29,30,1],[30,31,1],[31,32,1],[32,33,1],[32,34,1],[34,35,1],[35,36,2],[36,37,1],[37,38,2],[38,39,1],[39,40,2],[40,41,1],[41,42,2],[38,43,1],[31,44,1],[30,45,1],[45,46,1],[46,47,2],[46,48,1],[46,49,1],[14,50,1],[33,29,1],[42,34,1],[42,37,1]],"ref":"C23H38N7O17P3S"},{"n":"ATP","c":"Nucleotide","d":"The cell's energy currency; three phosphates.","f":"C10H16N5O13P3","a":[[41.6,33.4,"","C"],[56.4,31.5,"N","N"],[62.2,17.7,"","C"],[53.1,5.8,"","C"],[38.2,7.7,"","C"],[32.5,21.5,"N","N"],[31.8,-5.9,"N","N"],[42.7,-16.2,"","C"],[55.9,-9.0,"N","N"],[16.8,-6.1,"","C"],[15.9,-21.0,"","C"],[1.4,-24.8,"","C"],[-6.7,-12.2,"","C"],[2.9,-0.6,"O","O"],[-20.4,-18.2,"","C"],[-34.1,-24.2,"O","O"],[-46.2,-15.3,"P","P"],[-36.3,-4.1,"O","O"],[-55.1,-27.4,"OH","O"],[-58.3,-6.4,"O","O"],[-57.9,8.6,"P","P"],[-72.9,8.9,"O","O"],[-43.0,6.9,"OH","O"],[-57.6,23.6,"O","O"],[-45.9,32.9,"P","P"],[-55.2,44.6,"O","O"],[-34.6,23.0,"OH","O"],[-34.2,42.3,"OH","O"],[6.7,-38.9,"OH","O"],[30.8,-22.9,"OH","O"],[77.1,15.8,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[4,6,1],[6,7,1],[7,8,2],[6,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[12,14,1],[14,15,1],[15,16,1],[16,17,2],[16,18,1],[16,19,1],[19,20,1],[20,21,2],[20,22,1],[20,23,1],[23,24,1],[24,25,2],[24,26,1],[24,27,1],[11,28,1],[10,29,1],[2,30,1],[5,0,1],[8,3,1],[13,9,1]],"ref":"C10H16N5O13P3"},{"n":"cAMP","c":"Signalling molecule","d":"Second messenger from adenylate cyclase.","f":"C10H12N5O6P","a":[[-38.6,17.9,"","C"],[-24.5,12.6,"","C"],[-22.1,-2.2,"","C"],[-7.3,-4.5,"","C"],[-0.5,8.9,"","C"],[-11.2,19.5,"O","O"],[12.1,0.9,"N","N"],[13.0,-14.1,"","C"],[27.5,-17.9,"N","N"],[35.6,-5.3,"","C"],[50.4,-2.8,"","C"],[55.7,11.2,"N","N"],[46.2,22.8,"","C"],[31.4,20.4,"N","N"],[26.1,6.3,"","C"],[59.9,-14.5,"NH₂","N"],[-11.0,-19.0,"OH","O"],[-33.7,-11.7,"O","O"],[-47.7,-6.4,"P","P"],[-62.7,-6.2,"O","O"],[-50.2,8.4,"O","O"],[-50.5,-21.2,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1],[6,7,1],[7,8,2],[8,9,1],[9,10,2],[10,11,1],[11,12,2],[12,13,1],[13,14,2],[10,15,1],[3,16,1],[2,17,1],[17,18,1],[18,19,2],[18,20,1],[18,21,1],[20,0,1],[5,1,1],[14,6,1],[14,9,1]],"ref":"C10H12N5O6P"},{"n":"NAD+","c":"Coenzyme","d":"Electron carrier; reduced to NADH.","f":"C21H27N7O14P2","a":[[-71.9,17.8,"","C"],[-84.8,10.1,"","C"],[-84.6,-4.9,"","C"],[-71.6,-12.2,"","C"],[-58.6,-4.6,"N+","N"],[-58.8,10.4,"","C"],[-45.6,-11.9,"","C"],[-34.3,-21.8,"","C"],[-21.4,-14.2,"","C"],[-24.7,0.5,"","C"],[-39.6,1.9,"O","O"],[-24.9,15.5,"","C"],[-25.0,30.5,"O","O"],[-12.1,38.1,"P","P"],[-19.8,51.0,"O","O"],[-4.5,25.2,"O−","O"],[0.8,45.8,"O","O"],[13.8,38.4,"P","P"],[6.5,25.3,"O","O"],[21.2,51.5,"OH","O"],[26.9,31.1,"O","O"],[27.1,16.1,"","C"],[27.3,1.1,"","C"],[24.3,-13.6,"","C"],[37.4,-21.0,"","C"],[48.4,-10.8,"","C"],[42.2,2.8,"O","O"],[61.3,-3.2,"N","N"],[62.7,11.8,"","C"],[77.4,15.1,"N","N"],[85.0,2.2,"","C"],[99.7,-0.8,"","C"],[104.5,-15.0,"N","N"],[94.6,-26.3,"","C"],[79.9,-23.3,"N","N"],[75.1,-9.1,"","C"],[109.6,10.5,"NH₂","N"],[28.7,-33.2,"OH","O"],[10.0,-9.2,"OH","O"],[-15.1,-27.8,"OH","O"],[-45.3,-32.0,"OH","O"],[-97.5,-12.5,"","C"],[-97.4,-27.5,"O","O"],[-110.6,-5.2,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[4,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[9,11,1],[11,12,1],[12,13,1],[13,14,2],[13,15,1],[13,16,1],[16,17,1],[17,18,2],[17,19,1],[17,20,1],[20,21,1],[21,22,1],[22,23,1],[23,24,1],[24,25,1],[25,26,1],[25,27,1],[27,28,1],[28,29,2],[29,30,1],[30,31,2],[31,32,1],[32,33,2],[33,34,1],[34,35,2],[31,36,1],[24,37,1],[23,38,1],[8,39,1],[7,40,1],[2,41,1],[41,42,2],[41,43,1],[5,0,1],[10,6,1],[26,22,1],[35,27,1],[35,30,1]],"ref":"C21H27N7O14P2"},{"n":"Coenzyme A (free)","c":"Coenzyme","d":"Carries acyl groups.","f":"C21H36N7O16P3S","a":[[-38.5,9.4,"","C"],[-39.7,-5.6,"","C"],[-37.1,-20.4,"","C"],[-24.7,-5.5,"","C"],[-9.7,-5.5,"O","O"],[-2.3,7.5,"P","P"],[-15.3,15.0,"O","O"],[10.8,0.1,"OH","O"],[5.2,20.5,"O","O"],[20.2,20.6,"P","P"],[20.2,5.6,"O","O"],[20.1,35.6,"OH","O"],[35.2,20.7,"O","O"],[42.7,7.7,"","C"],[50.3,-5.3,"","C"],[55.0,-19.5,"","C"],[70.0,-19.5,"","C"],[74.6,-5.2,"","C"],[62.4,3.6,"O","O"],[82.0,7.8,"N","N"],[75.9,21.5,"","C"],[87.0,31.6,"N","N"],[100.0,24.1,"","C"],[114.2,28.8,"","C"],[125.4,18.8,"N","N"],[122.4,4.1,"","C"],[108.1,-0.6,"N","N"],[96.9,9.4,"","C"],[117.3,43.5,"NH₂","N"],[68.5,-34.4,"OH","O"],[40.3,-22.7,"O","O"],[35.7,-37.0,"P","P"],[21.4,-32.4,"O","O"],[50.0,-41.6,"OH","O"],[31.1,-51.3,"OH","O"],[-54.7,-5.6,"","C"],[-59.8,-19.8,"","C"],[-57.4,-34.6,"O","O"],[-73.9,-24.9,"NH","N"],[-86.9,-17.5,"","C"],[-99.9,-10.0,"","C"],[-112.9,-2.6,"","C"],[-125.9,-10.1,"O","O"],[-114.3,12.4,"NH","N"],[-102.8,22.0,"","C"],[-91.4,31.7,"","C"],[-79.9,41.4,"SH","S"],[-56.1,9.3,"OH","O"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[5,8,1],[8,9,1],[9,10,2],[9,11,1],[9,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,1],[16,17,1],[17,18,1],[17,19,1],[19,20,1],[20,21,2],[21,22,1],[22,23,2],[23,24,1],[24,25,2],[25,26,1],[26,27,2],[23,28,1],[16,29,1],[15,30,1],[30,31,1],[31,32,2],[31,33,1],[31,34,1],[1,35,1],[35,36,1],[36,37,2],[36,38,1],[38,39,1],[39,40,1],[40,41,1],[41,42,2],[41,43,1],[43,44,1],[44,45,1],[45,46,1],[35,47,1],[18,14,1],[27,19,1],[27,22,1]],"ref":"C21H36N7O16P3S"},{"n":"Adenine","c":"Nucleobase","d":"Purine base; pairs with thymine in DNA.","f":"C5H5N5","a":[[-25.9,8.9,"","C"],[-16.5,20.6,"N","N"],[-2.5,15.4,"","C"],[10.8,22.3,"N","N"],[23.5,14.2,"","C"],[22.8,-0.8,"N","N"],[9.5,-7.7,"","C"],[-3.1,0.4,"","C"],[-17.6,-3.6,"NH","N"],[8.8,-22.7,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,6,1],[6,7,2],[7,8,1],[6,9,1],[8,0,1],[7,2,1]],"ref":"C5H5N5"},{"n":"Guanine","c":"Nucleobase","d":"Purine base; pairs with cytosine.","f":"C5H5N5O","a":[[-31.1,9.5,"","C"],[-19.5,18.9,"N","N"],[-6.9,10.8,"","C"],[-10.8,-3.7,"","C"],[-25.7,-4.5,"NH","N"],[-0.1,-14.3,"","C"],[-4.0,-28.8,"O","O"],[14.4,-10.3,"NH","N"],[18.2,4.2,"","C"],[7.6,14.7,"N","N"],[32.7,8.1,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[3,5,1],[5,6,2],[5,7,1],[7,8,1],[8,9,2],[8,10,1],[4,0,1],[9,2,1]],"ref":"C5H5N5O"},{"n":"Cytosine","c":"Nucleobase","d":"Pyrimidine base; the GC pair.","f":"C4H5N3O","a":[[-0.6,13.0,"","C"],[6.9,0.0,"","C"],[-0.6,-13.0,"NH","N"],[-15.6,-13.0,"","C"],[-23.1,-26.0,"O","O"],[-23.1,-0.0,"N","N"],[-15.6,13.0,"","C"],[21.9,0.0,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[5,6,2],[1,7,1],[6,0,1]],"ref":"C4H5N3O"},{"n":"Thymine","c":"Nucleobase","d":"Pyrimidine base in DNA.","f":"C5H6N2O2","a":[[23.0,-0.0,"","C"],[8.0,-0.0,"","C"],[0.5,-13.0,"","C"],[-14.5,-13.0,"NH","N"],[-22.0,-0.0,"","C"],[-37.0,-0.0,"O","O"],[-14.5,13.0,"NH","N"],[0.5,13.0,"","C"],[8.0,26.0,"O","O"]],"b":[[0,1,1],[1,2,2],[2,3,1],[3,4,1],[4,5,2],[4,6,1],[6,7,1],[7,8,2],[7,1,1]],"ref":"C5H6N2O2"},{"n":"Uracil","c":"Nucleobase","d":"Pyrimidine base in RNA.","f":"C4H4N2O2","a":[[15.0,-0.0,"","C"],[7.5,-13.0,"","C"],[-7.5,-13.0,"NH","N"],[-15.0,-0.0,"","C"],[-30.0,-0.0,"O","O"],[-7.5,13.0,"NH","N"],[7.5,13.0,"","C"],[15.0,26.0,"O","O"]],"b":[[0,1,2],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[5,6,1],[6,7,2],[6,0,1]],"ref":"C4H4N2O2"},{"n":"Glycine","c":"Amino acid","d":"The smallest amino acid; flexible in proteins.","f":"C2H5NO2","a":[[3.9,-0.6,"","C"],[-10.9,-3.2,"","C"],[-16.0,-17.3,"O","O"],[-20.5,8.3,"OH","O"],[18.7,1.9,"NH₂","N"]],"b":[[0,1,1],[1,2,2],[1,3,1],[0,4,1]],"ref":"C2H5NO2"},{"n":"Alanine","c":"Amino acid","d":"Aliphatic; part of the glucose–alanine cycle.","f":"C3H7NO2","a":[[6.1,9.9,"","C"],[1.6,-4.4,"","C"],[-12.7,0.0,"","C"],[-17.8,14.1,"O","O"],[-23.7,-10.2,"OH","O"],[16.0,-8.9,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1]],"ref":"C3H7NO2"},{"n":"Valine","c":"Amino acid","d":"Branched, hydrophobic; essential.","f":"C5H11NO2","a":[[-13.5,-4.3,"","C"],[-1.3,4.5,"","C"],[-10.2,16.6,"","C"],[7.5,-7.6,"","C"],[19.6,1.2,"","C"],[19.9,16.2,"O","O"],[33.3,-4.8,"OH","O"],[-3.8,-17.5,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[4,5,2],[4,6,1],[3,7,1]],"ref":"C5H11NO2"},{"n":"Leucine","c":"Amino acid","d":"Branched; important for mTOR signalling.","f":"C6H13NO2","a":[[-16.7,8.6,"","C"],[-11.0,-5.3,"","C"],[-24.9,-11.0,"","C"],[2.8,0.4,"","C"],[16.7,6.0,"","C"],[22.4,-7.9,"","C"],[14.7,-20.7,"O","O"],[37.3,-9.9,"OH","O"],[11.1,19.9,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[1,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[4,8,1]],"ref":"C6H13NO2"},{"n":"Isoleucine","c":"Amino acid","d":"Branched; essential.","f":"C6H13NO2","a":[[-28.2,8.5,"","C"],[-13.7,4.6,"","C"],[0.9,0.8,"","C"],[-3.0,-13.7,"","C"],[15.4,-3.0,"","C"],[19.2,11.5,"","C"],[9.9,23.3,"O","O"],[33.6,15.5,"OH","O"],[12.8,-17.8,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[2,4,1],[4,5,1],[5,6,2],[5,7,1],[4,8,1]],"ref":"C6H13NO2"},{"n":"Proline","c":"Amino acid","d":"Ring structure; kinks in helices.","f":"C5H9NO2","a":[[-14.5,8.3,"","C"],[0.5,8.7,"","C"],[5.5,-5.4,"","C"],[-6.4,-14.5,"NH","N"],[-18.8,-6.0,"","C"],[19.1,1.0,"","C"],[21.5,12.9,"O","O"],[31.4,-7.5,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[2,5,1],[5,6,2],[5,7,1],[4,0,1]],"ref":"C5H9NO2"},{"n":"Phenylalanine","c":"Amino acid","d":"Aromatic; precursor of tyrosine.","f":"C9H11NO2","a":[[36.2,4.0,"","C"],[30.8,-10.0,"","C"],[15.9,-12.3,"","C"],[6.5,-0.6,"","C"],[12.0,13.4,"","C"],[26.8,15.7,"","C"],[-8.3,-2.9,"","C"],[-23.1,-5.2,"","C"],[-25.4,9.6,"","C"],[-15.0,20.3,"O","O"],[-39.4,15.0,"OH","O"],[-20.8,-20.1,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[3,6,1],[6,7,1],[7,8,1],[8,9,2],[8,10,1],[7,11,1],[5,0,1]],"ref":"C9H11NO2"},{"n":"Tyrosine","c":"Amino acid","d":"Can be phosphorylated; signalling.","f":"C9H11NO3","a":[[13.7,11.8,"","C"],[28.5,9.1,"","C"],[33.6,-5.0,"","C"],[23.9,-16.5,"","C"],[9.1,-13.8,"","C"],[4.0,0.3,"","C"],[-10.7,3.0,"","C"],[-25.5,5.7,"","C"],[-28.2,-9.1,"","C"],[-18.0,-20.1,"O","O"],[-42.3,-14.2,"OH","O"],[-22.8,20.4,"NH₂","N"],[48.3,-7.7,"OH","O"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,6,1],[6,7,1],[7,8,1],[8,9,2],[8,10,1],[7,11,1],[2,12,1],[5,0,1]],"ref":"C9H11NO3"},{"n":"Tryptophan","c":"Amino acid","d":"Precursor of serotonin and melatonin.","f":"C11H12N2O2","a":[[-31.9,16.5,"","C"],[-41.7,5.2,"","C"],[-36.8,-9.0,"","C"],[-22.1,-11.9,"","C"],[-12.3,-0.6,"","C"],[-17.1,13.6,"","C"],[1.5,-6.5,"","C"],[0.2,-21.4,"","C"],[-14.4,-24.8,"NH","N"],[14.4,1.2,"","C"],[27.3,8.9,"","C"],[35.0,-3.9,"","C"],[29.3,-17.8,"O","O"],[50.0,-3.7,"OH","O"],[19.6,21.8,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[4,6,1],[6,7,2],[7,8,1],[6,9,1],[9,10,1],[10,11,1],[11,12,2],[11,13,1],[10,14,1],[5,0,1],[8,3,1]],"ref":"C11H12N2O2"},{"n":"Serine","c":"Amino acid","d":"Phosphorylation site; active site in hydrolases.","f":"C3H7NO3","a":[[-6.3,-6.5,"","C"],[1.9,6.1,"","C"],[14.5,-2.0,"","C"],[15.5,-17.0,"O","O"],[27.8,4.8,"OH","O"],[-10.7,14.3,"NH₂","N"],[-14.4,-19.1,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1],[0,6,1]],"ref":"C3H7NO3"},{"n":"Threonine","c":"Amino acid","d":"Can be O-glycosylated.","f":"C4H9NO3","a":[[16.3,2.0,"","C"],[2.0,6.7,"","C"],[-3.9,-7.1,"","C"],[-17.7,-1.2,"","C"],[-21.3,13.3,"O","O"],[-29.7,-10.2,"OH","O"],[9.3,-14.2,"NH₂","N"],[7.9,20.5,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[2,6,1],[1,7,1]],"ref":"C4H9NO3"},{"n":"Cysteine","c":"Amino acid","d":"Disulfide bonds; redox.","f":"C3H7NO2S","a":[[13.0,-2.2,"","C"],[0.3,5.8,"","C"],[-7.7,-6.9,"","C"],[-2.4,-20.9,"O","O"],[-22.7,-6.3,"OH","O"],[-12.4,13.8,"NH₂","N"],[25.6,-10.2,"SH","S"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1],[0,6,1]],"ref":"C3H7NO2S"},{"n":"Methionine","c":"Amino acid","d":"Start codon; methyl donor via SAM.","f":"C5H11NO2S","a":[[-35.7,-3.8,"","C"],[-23.4,-12.4,"S","S"],[-9.8,-6.1,"","C"],[3.8,0.3,"","C"],[17.4,6.6,"","C"],[23.7,-7.0,"","C"],[16.7,-20.2,"O","O"],[38.7,-8.3,"OH","O"],[11.1,20.2,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,2],[5,7,1],[4,8,1]],"ref":"C5H11NO2S"},{"n":"Lysine","c":"Amino acid","d":"Positively charged; acetylation and ubiquitination.","f":"C6H14N2O2","a":[[-2.5,-1.3,"","C"],[-17.4,0.1,"","C"],[-32.4,1.5,"","C"],[-47.3,2.8,"NH₂","N"],[12.5,-2.7,"","C"],[27.4,-4.1,"","C"],[28.8,10.8,"","C"],[17.7,20.9,"O","O"],[42.4,17.1,"OH","O"],[26.0,-19.1,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[0,4,1],[4,5,1],[5,6,1],[6,7,2],[6,8,1],[5,9,1]],"ref":"C6H14N2O2"},{"n":"Arginine","c":"Amino acid","d":"Guanidinium; precursor of NO.","f":"C6H14N4O2","a":[[2.2,3.5,"","C"],[16.5,-1.3,"","C"],[30.7,-6.0,"","C"],[35.5,8.2,"","C"],[27.0,20.6,"O","O"],[50.2,11.2,"OH","O"],[25.9,-20.3,"NH₂","N"],[-12.0,8.3,"","C"],[-26.2,13.1,"N","N"],[-37.4,3.2,"","C"],[-51.7,7.9,"NH₂","N"],[-34.5,-11.5,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[2,6,1],[0,7,1],[7,8,1],[8,9,2],[9,10,1],[9,11,1]],"ref":"C6H14N4O2"},{"n":"Histidine","c":"Amino acid","d":"Imidazole ring; catalytic base.","f":"C6H9N3O2","a":[[-15.6,17.3,"","C"],[-11.4,2.9,"","C"],[-23.8,-5.5,"NH","N"],[-35.6,3.6,"","C"],[-30.6,17.8,"N","N"],[2.8,-2.1,"","C"],[16.9,-7.2,"","C"],[21.9,7.0,"","C"],[13.7,19.5,"O","O"],[36.7,9.7,"OH","O"],[11.8,-21.3,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,1],[3,4,2],[1,5,1],[5,6,1],[6,7,1],[7,8,2],[7,9,1],[6,10,1],[4,0,1]],"ref":"C6H9N3O2"},{"n":"Aspartate","c":"Amino acid","d":"Acidic; part of aspartate proteases.","f":"C4H5NO4-2","a":[[-5.2,0.0,"","C"],[9.8,-0.0,"","C"],[9.8,-15.0,"","C"],[22.8,-22.5,"O","O"],[-2.2,-24.0,"O−","O"],[9.8,15.0,"NH₂","N"],[-20.2,0.0,"","C"],[-27.7,-13.0,"O","O"],[-27.7,13.0,"O−","O"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1],[0,6,1],[6,7,2],[6,8,1]],"ref":"C4H7NO4"},{"n":"Glutamate","c":"Amino acid","d":"Excitatory neurotransmitter; acidic.","f":"C5H8NO4-","a":[[-1.2,-1.8,"","C"],[-15.6,2.4,"","C"],[-30.0,6.7,"","C"],[-40.8,-3.6,"O","O"],[-33.5,21.3,"O−","O"],[13.2,-6.1,"","C"],[17.4,8.3,"","C"],[8.5,20.4,"O","O"],[32.0,11.8,"OH","O"],[8.9,-20.5,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[5,6,1],[6,7,2],[6,8,1],[5,9,1]],"ref":"C5H9NO4"},{"n":"Asparagine","c":"Amino acid","d":"Amide; N-glycosylation site.","f":"C4H8N2O3","a":[[-2.2,-1.8,"","C"],[9.7,7.3,"","C"],[18.8,-4.6,"","C"],[14.8,-19.0,"O","O"],[33.7,-2.6,"OH","O"],[0.5,19.2,"NH₂","N"],[-14.1,-11.0,"","C"],[-12.2,-25.8,"O","O"],[-28.0,-5.2,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[1,5,1],[0,6,1],[6,7,2],[6,8,1]],"ref":"C4H8N2O3"},{"n":"Glutamine","c":"Amino acid","d":"Carbon and nitrogen source for cells.","f":"C5H10N2O3","a":[[3.4,-1.2,"","C"],[-10.7,4.1,"","C"],[-24.7,9.5,"","C"],[-27.1,24.3,"O","O"],[-36.3,-0.0,"NH₂","N"],[17.4,-6.5,"","C"],[22.7,7.5,"","C"],[14.7,20.2,"O","O"],[37.5,9.9,"OH","O"],[12.0,-20.5,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[5,6,1],[6,7,2],[6,8,1],[5,9,1]],"ref":"C5H10N2O3"},{"n":"Urea","c":"Metabolite","d":"Nitrogen waste from the urea cycle.","f":"CH4N2O","a":[[-0.0,5.6,"","C"],[-0.0,20.6,"O","O"],[13.0,-1.9,"NH₂","N"],[-13.0,-1.9,"NH₂","N"]],"b":[[0,1,2],[0,2,1],[0,3,1]],"ref":"CH4N2O"},{"n":"Creatine","c":"Metabolite","d":"Phosphocreatine buffer in muscle.","f":"C4H8N3O2-","a":[[1.0,20.7,"","C"],[0.8,5.7,"N","N"],[-12.2,-1.6,"","C"],[-25.3,-9.0,"","C"],[-25.5,-24.0,"O","O"],[-38.2,-1.3,"O−","O"],[13.7,-1.9,"","C"],[26.8,5.4,"NH","N"],[13.6,-16.9,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[1,6,1],[6,7,2],[6,8,1]],"ref":"C4H9N3O2"},{"n":"β-Hydroxybutyrate","c":"Metabolite","d":"Ketone body from fat oxidation.","f":"C4H7O3-","a":[[19.1,-3.9,"","C"],[4.2,-2.2,"","C"],[-10.8,-0.5,"","C"],[-25.7,1.2,"","C"],[-34.6,-10.9,"O","O"],[-31.7,14.9,"O−","O"],[5.8,12.7,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[1,6,1]],"ref":"C4H7O3-"},{"n":"Acetoacetate","c":"Metabolite","d":"Ketone body.","f":"C4H5O3-","a":[[-18.2,3.0,"","C"],[-6.9,-6.9,"","C"],[-9.9,-21.6,"O","O"],[7.3,-2.1,"","C"],[21.5,2.7,"","C"],[24.5,17.4,"O","O"],[32.8,-7.3,"O−","O"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,2],[4,6,1]],"ref":"C4H5O3-"},{"n":"Cholesterol","c":"Lipid","d":"Membrane rigidity; precursor of steroid hormones.","f":"C27H46O","a":[[21.0,35.5,"","C"],[25.1,21.1,"","C"],[36.8,11.7,"","C"],[48.4,2.2,"","C"],[60.0,-7.3,"","C"],[71.7,-16.7,"","C"],[80.5,-28.9,"","C"],[83.0,-6.9,"","C"],[12.2,13.4,"","C"],[19.0,0.0,"","C"],[8.4,-10.6,"","C"],[-4.9,-3.7,"","C"],[-2.6,11.1,"","C"],[-14.2,20.5,"","C"],[-28.2,15.2,"","C"],[-30.6,0.4,"","C"],[-19.0,-9.1,"","C"],[-21.3,-23.9,"","C"],[-35.3,-29.3,"","C"],[-47.0,-19.8,"","C"],[-44.6,-5.0,"","C"],[-56.3,4.5,"","C"],[-70.3,-0.9,"","C"],[-72.6,-15.7,"","C"],[-61.0,-25.2,"","C"],[-81.0,-28.1,"OH","O"],[-42.2,9.8,"","C"],[-1.3,26.0,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[5,7,1],[1,8,1],[8,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,1],[16,17,1],[17,18,1],[18,19,2],[19,20,1],[20,21,1],[21,22,1],[22,23,1],[23,24,1],[23,25,1],[20,26,1],[12,27,1],[12,8,1],[16,11,1],[20,15,1],[24,19,1]],"ref":"C27H46O"},{"n":"Palmitic acid","c":"Lipid","d":"Saturated fatty acid, C16.","f":"C16H32O2","a":[[112.9,0.5,"","C"],[97.9,0.4,"","C"],[82.9,0.3,"","C"],[68.0,0.2,"","C"],[53.0,0.1,"","C"],[38.0,-0.0,"","C"],[23.0,-0.1,"","C"],[8.0,-0.2,"","C"],[-7.0,-0.3,"","C"],[-22.0,-0.4,"","C"],[-37.0,-0.5,"","C"],[-52.0,-0.6,"","C"],[-67.0,-0.7,"","C"],[-82.0,-0.8,"","C"],[-97.0,-0.9,"","C"],[-112.0,-1.0,"","C"],[-119.5,-14.1,"O","O"],[-119.6,11.9,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,2],[15,17,1]],"ref":"C16H32O2"},{"n":"Oleic acid","c":"Lipid","d":"Monounsaturated fatty acid, C18:1.","f":"C18H34O2","a":[[65.6,-51.0,"","C"],[58.7,-37.7,"","C"],[51.8,-24.4,"","C"],[44.9,-11.0,"","C"],[38.1,2.3,"","C"],[31.2,15.6,"","C"],[24.3,28.9,"","C"],[17.4,42.3,"","C"],[10.6,55.6,"","C"],[-4.4,56.3,"","C"],[-12.5,43.7,"","C"],[-20.6,31.1,"","C"],[-28.7,18.5,"","C"],[-36.8,5.8,"","C"],[-45.0,-6.8,"","C"],[-53.1,-19.4,"","C"],[-61.2,-32.0,"","C"],[-69.3,-44.7,"","C"],[-62.4,-58.0,"O","O"],[-84.3,-43.9,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[7,8,1],[8,9,2],[9,10,1],[10,11,1],[11,12,1],[12,13,1],[13,14,1],[14,15,1],[15,16,1],[16,17,1],[17,18,2],[17,19,1]],"ref":"C18H34O2"},{"n":"Arachidonic acid","c":"Lipid","d":"Precursor of prostaglandins.","f":"C20H32O2","a":[[-96.1,21.0,"","C"],[-85.0,10.9,"","C"],[-74.0,0.8,"","C"],[-62.9,-9.3,"","C"],[-51.8,-19.5,"","C"],[-40.7,-29.6,"","C"],[-26.4,-25.0,"","C"],[-23.2,-10.4,"","C"],[-20.0,4.3,"","C"],[-5.7,8.8,"","C"],[5.4,-1.3,"","C"],[16.4,-11.4,"","C"],[30.7,-6.9,"","C"],[34.0,7.7,"","C"],[37.2,22.4,"","C"],[51.5,26.9,"","C"],[62.6,16.8,"","C"],[73.6,6.7,"","C"],[84.7,-3.4,"","C"],[95.8,-13.5,"","C"],[92.6,-28.2,"O","O"],[110.1,-9.0,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,6,2],[6,7,1],[7,8,1],[8,9,2],[9,10,1],[10,11,1],[11,12,2],[12,13,1],[13,14,1],[14,15,2],[15,16,1],[16,17,1],[17,18,1],[18,19,1],[19,20,2],[19,21,1]],"ref":"C20H32O2"},{"n":"Ethanol","c":"Metabolite","d":"Alcohol; metabolised by ADH and ALDH.","f":"C2H6O","a":[[-10.8,-1.6,"","C"],[3.6,2.5,"","C"],[18.0,6.7,"OH","O"]],"b":[[0,1,1],[1,2,1]],"ref":"C2H6O"},{"n":"Acetic acid","c":"Metabolite","d":"Acetate; the acetyl unit.","f":"C2H4O2","a":[[10.3,1.4,"","C"],[-4.0,-2.9,"","C"],[-7.5,-17.5,"O","O"],[-14.9,7.4,"OH","O"]],"b":[[0,1,1],[1,2,2],[1,3,1]],"ref":"C2H4O2"},{"n":"Dopamine","c":"Signalling molecule","d":"Reward and motor control; Parkinson's disease.","f":"C8H11NO2","a":[[6.4,16.2,"","C"],[21.3,17.9,"","C"],[30.2,5.8,"","C"],[24.2,-7.9,"","C"],[9.3,-9.6,"","C"],[0.4,2.4,"","C"],[-14.5,0.7,"","C"],[-29.4,-1.0,"","C"],[-44.3,-2.7,"NH₂","N"],[33.2,-20.0,"OH","O"],[45.1,7.5,"OH","O"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,6,1],[6,7,1],[7,8,1],[3,9,1],[2,10,1],[5,0,1]],"ref":"C8H11NO2"},{"n":"Serotonin","c":"Signalling molecule","d":"Mood, sleep, gut motility.","f":"C10H12N2O","a":[[-36.5,5.4,"","C"],[-32.6,-9.1,"","C"],[-18.1,-13.0,"","C"],[-7.5,-2.3,"","C"],[-11.4,12.1,"","C"],[-25.9,16.0,"","C"],[-29.8,30.5,"OH","O"],[5.9,-9.1,"","C"],[3.6,-24.0,"","C"],[-11.3,-26.3,"NH","N"],[19.2,-2.3,"","C"],[32.6,4.5,"","C"],[45.9,11.3,"NH₂","N"]],"b":[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,6,1],[3,7,1],[7,8,2],[8,9,1],[7,10,1],[10,11,1],[11,12,1],[5,0,1],[9,2,1]],"ref":"C10H12N2O"},{"n":"Adrenaline","c":"Signalling molecule","d":"Fight-or-flight; β-adrenergic receptors.","f":"C9H13NO3","a":[[45.9,-8.9,"","C"],[37.7,3.6,"NH","N"],[22.7,2.8,"","C"],[7.7,2.0,"","C"],[-7.2,1.2,"","C"],[-14.0,-12.2,"","C"],[-29.0,-13.0,"","C"],[-37.2,-0.4,"","C"],[-30.4,12.9,"","C"],[-15.4,13.8,"","C"],[-52.2,-1.3,"OH","O"],[-35.8,-26.4,"OH","O"],[6.9,17.0,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,2],[5,6,1],[6,7,2],[7,8,1],[8,9,2],[7,10,1],[6,11,1],[3,12,1],[9,4,1]],"ref":"C9H13NO3"},{"n":"Melatonin","c":"Signalling molecule","d":"Circadian rhythm from the pineal gland.","f":"C13H16N2O2","a":[[64.8,10.9,"","C"],[52.1,3.0,"","C"],[52.5,-12.0,"O","O"],[38.9,10.2,"NH","N"],[26.1,2.3,"","C"],[13.3,-5.6,"","C"],[0.5,-13.4,"","C"],[-0.6,-28.4,"","C"],[-15.2,-31.9,"NH","N"],[-23.0,-19.2,"","C"],[-13.3,-7.7,"","C"],[-18.4,6.4,"","C"],[-33.1,9.1,"","C"],[-42.8,-2.3,"","C"],[-37.8,-16.5,"","C"],[-38.2,23.2,"O","O"],[-52.9,25.9,"","C"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,2],[7,8,1],[8,9,1],[9,10,2],[10,11,1],[11,12,2],[12,13,1],[13,14,2],[12,15,1],[15,16,1],[10,6,1],[14,9,1]],"ref":"C13H16N2O2"},{"n":"Acetylcholine","c":"Signalling molecule","d":"Neuromuscular transmitter.","f":"C7H16NO2+","a":[[49.3,1.0,"","C"],[34.7,-2.1,"","C"],[30.0,-16.3,"O","O"],[24.6,9.1,"O","O"],[10.0,6.0,"","C"],[-4.7,2.8,"","C"],[-19.4,-0.3,"N+","N"],[-34.1,-3.4,"","C"],[-22.5,14.4,"","C"],[-16.3,-14.9,"","C"]],"b":[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,1],[6,8,1],[6,9,1]],"ref":"C7H16NO2+"},{"n":"GABA","c":"Signalling molecule","d":"Inhibitory neurotransmitter.","f":"C4H8NO2-","a":[[-0.0,0.0,"","C"],[-15.0,0.0,"","C"],[-30.0,-0.0,"","C"],[-37.5,-13.0,"O","O"],[-37.5,13.0,"O−","O"],[15.0,-0.0,"","C"],[30.0,-0.0,"NH₂","N"]],"b":[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[5,6,1]],"ref":"C4H9NO2"},{"n":"Vitamin C (ascorbic acid)","c":"Vitamin","d":"Antioxidant; cofactor for hydroxylases.","f":"C6H8O6","a":[[-20.3,5.3,"","C"],[-13.2,-7.9,"","C"],[-0.0,-0.8,"","C"],[11.5,8.8,"","C"],[24.2,0.9,"","C"],[20.6,-13.7,"","C"],[30.2,-25.2,"O","O"],[5.6,-14.7,"O","O"],[38.1,6.5,"OH","O"],[10.4,23.8,"OH","O"],[-26.5,-14.9,"OH","O"],[-27.4,18.6,"OH","O"]],"b":[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[4,5,1],[5,6,2],[5,7,1],[4,8,1],[3,9,1],[1,10,1],[0,11,1],[7,2,1]],"ref":"C6H8O6"},{"n":"Caffeine","c":"Alkaloid","d":"Adenosine receptor antagonist.","f":"C8H10N4O2","a":[[34.3,9.1,"","C"],[23.7,-1.6,"N","N"],[26.0,-16.4,"","C"],[12.7,-23.2,"N","N"],[2.0,-12.6,"","C"],[8.8,0.8,"","C"],[0.7,13.3,"","C"],[7.5,26.7,"O","O"],[-14.3,12.5,"N","N"],[-21.1,-0.8,"","C"],[-36.1,-1.6,"O","O"],[-12.9,-13.4,"N","N"],[-19.7,-26.8,"","C"],[-22.5,25.1,"","C"]],"b":[[0,1,1],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,6,1],[6,7,2],[6,8,1],[8,9,1],[9,10,2],[9,11,1],[11,12,1],[8,13,1],[5,1,1],[11,4,1]],"ref":"C8H10N4O2"},{"n":"Uric acid","c":"Metabolite","d":"End product of purine breakdown; gout.","f":"C5H4N4O3","a":[[-3.4,7.5,"","C"],[-3.4,-7.5,"","C"],[-17.7,-12.1,"NH","N"],[-26.5,-0.0,"","C"],[-41.5,-0.0,"O","O"],[-17.7,12.1,"NH","N"],[9.6,-15.0,"NH","N"],[22.6,-7.5,"","C"],[35.6,-15.0,"O","O"],[22.6,7.5,"NH","N"],[9.6,15.0,"","C"],[9.6,30.0,"O","O"]],"b":[[0,1,2],[1,2,1],[2,3,1],[3,4,2],[3,5,1],[1,6,1],[6,7,1],[7,8,2],[7,9,1],[9,10,1],[10,11,2],[5,0,1],[10,0,1]],"ref":"C5H4N4O3"}]
+const ELCOL={O:"#b23a2f",N:"#1f4e9c",S:"#9a7b0a",P:"#c2622a",F:"#2f8f4e",Cl:"#2f8f4e",Br:"#8b3a1f",I:"#6a3d9a"};
+function molPrep(m){
+  if(m.__p)return m.__p;
+  const L=m.b.map(b=>Math.hypot(m.a[b[1]][0]-m.a[b[0]][0],m.a[b[1]][1]-m.a[b[0]][1])).sort((x,y)=>x-y);
+  const med=L[L.length>>1]||1;
+  m.__p=m.a.map(a=>[a[0]/med,a[1]/med,a[2],a[3]]);
+  return m.__p;
+}
+function molExtent(m){let r=0.5;molPrep(m).forEach(a=>{r=Math.max(r,Math.hypot(a[0],a[1])+(a[2]?0.5:0))});return r}
+/* skeletal formula: carbon atoms are corners without a letter, heteroatoms get symbol + H.
+   All distances are in bond lengths (1 = one C–C bond), so letters and lines follow the density. */
+function MOLSVG(m,k=1){
+  const atoms=molPrep(m),out=[];
+  const seg=(x1,y1,x2,y2,w=0.085)=>{out.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#1d1d1f" stroke-width="${w*k}" stroke-linecap="round"/>`)};
+  m.b.forEach(b=>{
+    const a=atoms[b[0]],c=atoms[b[1]],o=b[2];
+    let x1=a[0],y1=a[1],x2=c[0],y2=c[1];
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+    const p1=a[2]?Math.min(0.3,L*0.24):0,p2=c[2]?Math.min(0.3,L*0.24):0;
+    x1+=ux*p1;y1+=uy*p1;x2-=ux*p2;y2-=uy*p2;
+    const px=-uy,py=ux;
+    const line=off=>seg(x1+px*off,y1+py*off,x2+px*off,y2+py*off);
+    if(o<=1)line(0);
+    else if(o===2){line(-0.11);line(0.11)}
+    else {line(0);line(-0.18);line(0.18)}
+  });
+  atoms.forEach(a=>{
+    if(!a[2])return;
+    const col=ELCOL[a[3]]||"#1d1d1f";
+    out.push(`<text x="${a[0].toFixed(2)}" y="${a[1].toFixed(2)}" font-size="0.46" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${col}" stroke="#fff" stroke-width="${(0.14*k).toFixed(3)}" paint-order="stroke" stroke-linejoin="round">${a[2]}</text>`);
+  });
+  return out.join("");
+}
+function molThumb(m){const e=molExtent(m)+0.35;return `<svg viewBox="${-e} ${-e} ${2*e} ${2*e}">${MOLSVG(m,3)}</svg>`}
+function fitScale(m,target){return target/(molExtent(m)*2)}
+const MOLCATS=[...new Set(MOLDATA.map(m=>m.c))];
+
+
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+const EXT={cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32,mol:46};
+/* ---------- molecule editor: build skeletal formulas by dragging ---------- */
+let drawMode=false,draft=null,dEl="C",dBond=1,dGrab=null,dGhost=null,dHover=-1,dHist=[];
+const DRAW_ELS=["C","N","O","S","P","H","F","Cl"];
+/* valence: the maximum number of bond orders an atom can carry */
+const VAL={C:4,N:3,O:2,S:2,P:3,H:1,F:1,Cl:1,Br:1,I:1};
+const SUB={1:"H",2:"H\u2082",3:"H\u2083",4:"H\u2084"};
+const BL=44;
+function molOf(it){return it.type==="mol"?MOLDATA[it.mi]:(it.type==="drawn"?it.mol:null);}
+function pushHist(){if(!draft)return;dHist.push(JSON.stringify(draft));if(dHist.length>80)dHist.shift();}
+function startDraft(){drawMode=true;draft={a:[],b:[]};dHist=[];dGrab=null;dGhost=null;dHover=-1;sel=null;buildPalette();render();}
+function undoDraft(){if(!dHist.length)return;draft=JSON.parse(dHist.pop());dGrab=null;dGhost=null;dHover=-1;render();}
+function valUsed(i){let s=0;for(const b of draft.b)if(b[0]===i||b[1]===i)s+=b[2];return s;}
+function freeVal(i){return Math.max(0,(VAL[draft.a[i][3]]||4)-valUsed(i));}
+function draftLabel(d,i){const el=d.a[i][3];if(el==="C")return "";let used=0;d.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=b[2]});const h=Math.max(0,(VAL[el]||4)-used);return el+(h?(SUB[h]||"H"+h):"");}
+function atomLabel(i){return draftLabel(draft,i);}
+function draftFormula(){
+  if(!draft||!draft.a.length)return "";
+  const c={};
+  draft.a.forEach((a,i)=>{const el=a[3];c[el]=(c[el]||0)+1;const h=freeVal(i);if(h)c.H=(c.H||0)+h;});
+  let s="";
+  if(c.C){s+="C"+(c.C>1?c.C:"");delete c.C;}
+  if(c.H){s+="H"+(c.H>1?c.H:"");delete c.H;}
+  Object.keys(c).sort().forEach(el=>{s+=el+(c[el]>1?c[el]:"")});
+  return s.replace(/(\d+)/g,n=>n.split("").map(d=>"₀₁₂₃₄₅₆₇₈₉"[+d]).join(""));
+}
+function angDiff(a,b){return Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));}
+/* directions a new bond may take from atom i: 120° from the bonds already there */
+function dirsFrom(i){
+  const A=draft.a[i],nb=[];
+  draft.b.forEach(b=>{if(b[0]===i)nb.push(b[1]);else if(b[1]===i)nb.push(b[0]);});
+  const ang=j=>Math.atan2(draft.a[j][1]-A[1],draft.a[j][0]-A[0]);
+  if(!nb.length)return null;
+  const base=nb.map(ang),out=[];
+  if(nb.length===1){out.push(base[0]+2*Math.PI/3,base[0]-2*Math.PI/3);}
+  else base.forEach(t=>{out.push(t+Math.PI/3,t-Math.PI/3)});
+  return out.filter(d=>!base.some(b=>angDiff(d,b)<0.3));
+}
+function atomHit(p,skip,r){
+  let best=-1,bd=r||22;
+  draft.a.forEach((a,i)=>{if(i===skip)return;const d=Math.hypot(a[0]-p.x,a[1]-p.y);if(d<bd){bd=d;best=i;}});
+  return best;
+}
+function bondHit(p){
+  let best=-1,bd=8;
+  draft.b.forEach((b,k)=>{
+    const A=draft.a[b[0]],B=draft.a[b[1]];
+    const vx=B[0]-A[0],vy=B[1]-A[1],L2=vx*vx+vy*vy||1;
+    const t=Math.max(0,Math.min(1,((p.x-A[0])*vx+(p.y-A[1])*vy)/L2));
+    const d=Math.hypot(A[0]+t*vx-p.x,A[1]+t*vy-p.y);
+    if(d<bd&&d<Math.sqrt(L2)*0.45+3){bd=d;best=k;}
+  });
+  return best;
+}
+function ghostFrom(i,p){
+  const A=draft.a[i];
+  const want=Math.atan2(p.y-A[1],p.x-A[0]);
+  const ds=dirsFrom(i);
+  let ang;
+  if(!ds||!ds.length){ang=Math.round(want/(Math.PI/6))*(Math.PI/6);}
+  else ds.sort((x,y)=>angDiff(x,want)-angDiff(y,want)),ang=ds[0];
+  return {x:A[0]+Math.cos(ang)*BL,y:A[1]+Math.sin(ang)*BL};
+}
+function addBond(i,j,o){
+  if(i===j)return false;
+  if(draft.b.some(b=>(b[0]===i&&b[1]===j)||(b[1]===i&&b[0]===j)))return false;
+  if(freeVal(i)<o||freeVal(j)<o)return false;
+  draft.b.push([i,j,o]);return true;
+}
+function drawDown(e){
+  if(!draft){draft={a:[],b:[]};dHist=[];}
+  const p=toSvg(e),hit=atomHit(p,-1,15);
+  if(e.shiftKey&&hit>=0){
+    pushHist();
+    draft.a.splice(hit,1);
+    draft.b=draft.b.filter(b=>b[0]!==hit&&b[1]!==hit).map(b=>[b[0]>hit?b[0]-1:b[0],b[1]>hit?b[1]-1:b[1],b[2]]);
+    dGrab=null;render();return;
+  }
+  const bi=bondHit(p);
+  if(hit<0&&bi>=0){
+    pushHist();
+    const b=draft.b[bi],cap=Math.min(VAL[draft.a[b[0]][3]],VAL[draft.a[b[1]][3]]);
+    b[2]=b[2]>=3?1:b[2]+1;
+    if(b[2]>cap)b[2]=1;
+    render();return;
+  }
+  if(hit>=0){dGrab=hit;dGhost=null;dHover=-1;}
+  else{pushHist();draft.a.push([p.x,p.y,"",dEl]);dGrab=draft.a.length-1;dGhost=null;dHover=-1;}
+  render();
+}
+function drawMove(e){
+  if(dGrab==null)return;
+  const p=toSvg(e),h=atomHit(p,dGrab);
+  const bonded=h>=0&&draft.b.some(b=>(b[0]===dGrab&&b[1]===h)||(b[1]===dGrab&&b[0]===h));
+  if(h>=0&&!bonded&&freeVal(dGrab)>=dBond&&freeVal(h)>=dBond){dHover=h;dGhost=null;}
+  else{dHover=-1;dGhost=ghostFrom(dGrab,p);}
+  updateDraft();
+}
+/* replace only the draft layer, so the pointer capture survives the drag */
+function updateDraft(){
+  const dg=document.getElementById("draft");if(dg)dg.innerHTML=draft?draftInner():"";
+  const fmEl=document.getElementById("dFormula");if(fmEl&&draft)fmEl.textContent=draftFormula()||"—";
+}
+function drawUp(){
+  if(dGrab==null)return;
+  const i=dGrab;dGrab=null;
+  const h=dHover;dHover=-1;
+  if(h>=0){pushHist();addBond(i,h,dBond);}
+  else if(dGhost){
+    pushHist();
+    const n=draft.a.length;
+    draft.a.push([dGhost.x,dGhost.y,"",dEl]);
+    if(!addBond(i,n,dBond))draft.a.pop();
+  }
+  dGhost=null;render();scheduleSave();
+}
+function finishDraft(){
+  const d=draft;
+  if(!d||!d.a.length){drawMode=false;draft=null;dGrab=null;dGhost=null;dHover=-1;buildPalette();render();return;}
+  /* every atom gets its label: carbons stay bare, heteroatoms carry their hydrogen count */
+  d.a.forEach((a,i)=>{a[2]=draftLabel(d,i)});
+  drawMode=false;draft=null;dGrab=null;dGhost=null;dHover=-1;
+  const L=d.b.map(b=>Math.hypot(d.a[b[1]][0]-d.a[b[0]][0],d.a[b[1]][1]-d.a[b[0]][1])).sort((x,y)=>x-y);
+  const med=L.length?L[L.length>>1]:BL;
+  const xs=d.a.map(a=>a[0]),ys=d.a.map(a=>a[1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const mol={a:d.a.map(a=>[a[0]-cx,a[1]-cy,a[2],a[3]]),b:d.b.map(b=>[b[0],b[1],b[2]]),f:draftFormulaFor(d)};
+  const it={id:uid++,type:"drawn",mol,x:500,y:330,s:+med.toFixed(1),label:"",o:1};
+  const e=molExtent(mol)*it.s;
+  const spot=freeSpot(e*2,e*2);
+  it.x=Math.round(spot.x);it.y=Math.round(spot.y);
+  items.push(it);sel=it.id;buildPalette();render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
+/* the formula of a structure while it is still a draft */
+function draftFormulaFor(d){
+  const c={};
+  d.a.forEach((a,i)=>{const el=a[3];c[el]=(c[el]||0)+1;let used=0;d.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=b[2]});
+    const h=Math.max(0,(VAL[el]||4)-used);if(h)c.H=(c.H||0)+h;});
+  let s="";
+  if(c.C){s+="C"+(c.C>1?c.C:"");delete c.C;}
+  if(c.H){s+="H"+(c.H>1?c.H:"");delete c.H;}
+  Object.keys(c).sort().forEach(el=>{s+=el+(c[el]>1?c[el]:"")});
+  return s;
+}
+function draftInner(){
+  const out=[],labs=draft.a.map((a,i)=>atomLabel(i));
+  draft.b.forEach(b=>{
+    const p=draft.a[b[0]],q=draft.a[b[1]];
+    const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux;
+    const s1=labs[b[0]]?17:0,s2=labs[b[1]]?17:0;
+    const x1=p[0]+ux*s1,y1=p[1]+uy*s1,x2=q[0]-ux*s2,y2=q[1]-uy*s2;
+    const ln=o=>`<line x1="${(x1+px*o).toFixed(1)}" y1="${(y1+py*o).toFixed(1)}" x2="${(x2+px*o).toFixed(1)}" y2="${(y2+py*o).toFixed(1)}" stroke="#1d1d1f" stroke-width="3.2" stroke-linecap="round"/>`;
+    if(b[2]<=1)out.push(ln(0));
+    else if(b[2]===2){out.push(ln(-3.6));out.push(ln(3.6));}
+    else{out.push(ln(0));out.push(ln(-6.5));out.push(ln(6.5));}
+  });
+  if(dGhost&&dGrab!=null){
+    const A=draft.a[dGrab];
+    out.push(`<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${dGhost.x.toFixed(1)}" y2="${dGhost.y.toFixed(1)}" stroke="#2383e2" stroke-width="2" stroke-dasharray="6 5"/>`);
+    if(dEl==="C")out.push(`<circle cx="${dGhost.x.toFixed(1)}" cy="${dGhost.y.toFixed(1)}" r="5" fill="#2383e2" opacity=".55"/>`);
+    else out.push(`<text x="${dGhost.x.toFixed(1)}" y="${dGhost.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="600" font-family="system-ui,sans-serif" fill="${ELCOL[dEl]||"#2383e2"}" opacity=".5">${dEl}</text>`);
+  }
+  draft.a.forEach((a,i)=>{
+    const lab=labs[i];
+    if(lab)out.push(`<text x="${a[0].toFixed(1)}" y="${a[1].toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="21" font-weight="600" font-family="system-ui,sans-serif" fill="${ELCOL[a[3]]||"#1d1d1f"}" stroke="#fff" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${lab}</text>`);
+    else out.push(`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="4.4" fill="#1d1d1f"/>`);
+    if(i===dHover||i===dGrab)out.push(`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="${i===dGrab?15:13}" fill="none" stroke="#2383e2" stroke-width="2.2"/>`);
+  });
+  return out.join("");
+}
+function drawLabel(it){
+  if(!it.label)return null;
+  const mm=molOf(it);
+  const off=(mm?molExtent(mm)*0.96:(EXT[it.type]||50))*it.s+22;
+  const t=el("text",{x:it.x,y:it.y+off,"text-anchor":"middle","font-size":17,"font-family":"system-ui,sans-serif",fill:it.labColor||"#3a3a44",opacity:.95,"font-weight":600});
+  t.textContent=it.label;return t;
+}
+function drawItem(it){
+  const g=el("g",{transform:`translate(${it.x} ${it.y}) scale(${it.s})`,opacity:it.o??1});
+  const inner=el("g");
+  if(it.type==="mol"&&MOLDATA[it.mi]){inner.innerHTML=MOLSVG(MOLDATA[it.mi]);}
+  else if(it.type==="drawn"&&it.mol&&it.mol.a.length){inner.innerHTML=MOLSVG(it.mol);}
+  else if(PR[it.type]){inner.innerHTML="<g>"+PR[it.type].draw()+"</g>";}
+  g.appendChild(inner);
+  return g;
+}
+function render(){
+  /* the stage keeps a stable background, item layer and draft layer:
+     replacing the layers must not remove the element under the pointer, or the browser cancels the drag */
+  if(!document.getElementById("stageItems")){
+    stage.innerHTML='<rect id="stageBg" x="0" y="0" width="1000" height="700" fill="#ffffff"/><g id="stageItems"></g><g id="draft" style="pointer-events:none"></g>';
+  }
+  const layer=document.getElementById("stageItems");
+  layer.innerHTML="";
+  items.forEach(it=>{
+    const g=drawItem(it);g.dataset.id=it.id;
+    if(it.id===sel){const mm2=molOf(it);const e=(mm2?molExtent(mm2):58/it.s)+10/it.s;const b=el("rect",{x:-e,y:-e,width:e*2,height:e*2,fill:"none",stroke:"#2383e2","stroke-width":1.4/it.s,"stroke-dasharray":`${5/it.s} ${4/it.s}`,rx:6/it.s});g.appendChild(b);}
+    layer.appendChild(g);
+    const lb=drawLabel(it);if(lb)layer.appendChild(lb);
+  });
+  document.getElementById("draft").innerHTML=draft?draftInner():"";
+  const fmEl=document.getElementById("dFormula");if(fmEl&&draft)fmEl.textContent=draftFormula()||"—";
+  const tb=document.getElementById("tbDraw");
+  if(tb)tb.textContent=drawMode?(draft&&draft.a.length?"✓ Done — save drawing":"Stop drawing"):"✎ Draw structure";
+  syncPanel();
+}
+function buildPalette(){
+  palette.innerHTML="";
+  palette.classList.toggle("mols",mode==="molecule");
+  if(mode==="molecule"){
+    /* drawing tool: skeletal formula directly on the canvas */
+    const dw=document.createElement("div");dw.style.cssText="padding:2px 2px 4px";
+    const tb=document.createElement("button");tb.className="btn";tb.id="tbDraw";tb.style.cssText="width:100%;font-size:11.5px;padding:6px";
+    tb.textContent=drawMode?(draft&&draft.a.length?"✓ Done — save drawing":"Stop drawing"):"✎ Draw structure";
+    tb.onclick=()=>{if(drawMode)finishDraft();else startDraft();};
+    dw.appendChild(tb);
+    if(drawMode){
+      const cap=(t)=>{const x=document.createElement("div");x.style.cssText="font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--rool-muted-foreground,#8a8a8e);margin:7px 2px 3px";x.textContent=t;return x;};
+      const chips=(items,get,set)=>{
+        const w=document.createElement("div");w.style.cssText="display:flex;flex-wrap:wrap;gap:3px";
+        items.forEach(it=>{
+          const b=document.createElement("button");b.className="btn";b.textContent=it.v;
+          b.style.cssText="font-size:11px;padding:3px 7px;min-width:0"+(get()===it.k?";background:var(--rool-primary,#2383e2);color:#fff;border-color:transparent":"");
+          b.onclick=()=>{set(it.k);buildPalette();};
+          w.appendChild(b);
+        });
+        return w;
+      };
+      dw.appendChild(cap("Atom"));
+      dw.appendChild(chips(DRAW_ELS.map(e=>({k:e,v:e})),()=>dEl,v=>dEl=v));
+      dw.appendChild(cap("Bond"));
+      dw.appendChild(chips([{k:1,v:"single"},{k:2,v:"double"},{k:3,v:"triple"}],()=>dBond,v=>dBond=v));
+      const row=document.createElement("div");row.style.cssText="display:flex;gap:5px;margin-top:8px";
+      const u=document.createElement("button");u.className="btn";u.textContent="↶ Undo";u.style.cssText="flex:1;font-size:11px;padding:4px 6px";
+      u.onclick=()=>undoDraft();
+      const cl=document.createElement("button");cl.className="btn";cl.textContent="Clear";cl.style.cssText="flex:1;font-size:11px;padding:4px 6px";
+      cl.onclick=()=>{if(draft&&draft.a.length){pushHist();draft={a:[],b:[]};}dGrab=null;dGhost=null;render();};
+      row.appendChild(u);row.appendChild(cl);dw.appendChild(row);
+      const fm=document.createElement("div");fm.id="dFormula";fm.style.cssText="margin:8px 2px 0;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--rool-foreground,#1d1d1f)";fm.textContent=draftFormula()||"—";
+      dw.appendChild(fm);
+      const hh2=document.createElement("p");hh2.className="hint";hh2.style.cssText="font-size:10px;line-height:1.35;margin:6px 2px 0";
+      hh2.textContent="Drag from an atom into empty space to grow the chain — the new bond snaps to 120°, so rings and zig-zags close cleanly. Drag onto another atom to close a ring. Click a bond to cycle single / double / triple. Shift+click an atom to delete it. Hydrogens fill in by valence.";
+      dw.appendChild(hh2);
+    }
+    palette.appendChild(dw);
+
+    const search=document.createElement("input");
+    search.type="search";search.className="psearch";search.placeholder="Search molecule…";search.id="psearch";
+    palette.appendChild(search);
+    const list=document.createElement("div");list.id="mlist";palette.appendChild(list);
+    const fill=q=>{
+      list.innerHTML="";
+      let n=0;
+      MOLCATS.forEach(cat=>{
+        const hits=MOLDATA.map((m,i)=>({m,i})).filter(({m})=>m.c===cat&&(!q||m.n.toLowerCase().includes(q)||m.d.toLowerCase().includes(q)||m.f.toLowerCase()===q));
+        if(!hits.length)return;
+        const h=document.createElement("h2");h.textContent=cat;list.appendChild(h);
+        hits.forEach(({m,i})=>{
+          const d=document.createElement("div");d.className="pitem molitem";d.dataset.t="mol";d.title=m.f+" — "+m.d;
+          d.innerHTML=`<svg viewBox="-70 -70 140 140">${molThumb(m)}</svg><span>${m.n}</span>`;
+          d.onclick=()=>addMol(i);
+          list.appendChild(d);n++;
+        });
+      });
+      if(!n)list.innerHTML='<p class="hint" style="padding:8px">No molecules match.</p>';
+    };
+    fill("");
+    search.oninput=e=>fill(e.target.value.trim().toLowerCase());
+    const section=(title,keys)=>{
+      const hh=document.createElement("h2");hh.textContent=title;palette.appendChild(hh);
+      const row=document.createElement("div");row.className="prow";palette.appendChild(row);
+      keys.forEach(k=>{
+        const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
+        d.innerHTML=`<svg viewBox="-70 -70 140 140">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
+        d.onclick=()=>add(k);row.appendChild(d);
+      });
+    };
+    section("Figures",MOL_ORDER);
+    section("Particles",PART_ORDER);
+    return;
+  }
+  const h=document.createElement("h2");h.textContent="";palette.appendChild(h);
+  CELL_ORDER.forEach(k=>{
+    const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
+    d.innerHTML=`<svg viewBox="-70 -70 140 140">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
+    d.onclick=()=>add(k);
+    palette.appendChild(d);
+  });
+}
+function addMol(i){
+  const m=MOLDATA[i],e=molExtent(m);
+  const sc=22;
+  const p=freeSpot(e*sc*2,e*sc*2);
+  const it={id:uid++,type:"mol",mi:i,x:Math.round(p.x),y:Math.round(p.y),s:sc,label:"",o:1};
+  items.push(it);sel=it.id;render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
+function box(it){
+  const mm=molOf(it);
+  const e=mm?molExtent(mm):(EXT[it.type]||50);
+  return {x:it.x-e*it.s,y:it.y-e*it.s,w:2*e*it.s,h:2*e*it.s};
+}
+function freeSpot(w,h){
+  const cands=[];
+  for(let y=140;y<=600;y+=90)for(let x=140;x<=880;x+=110)cands.push({x,y});
+  for(let i=cands.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cands[i],cands[j]]=[cands[j],cands[i]];}
+  for(const c of cands){
+    const r={x:c.x-w/2,y:c.y-h/2,w,h};
+    const hit=items.some(it=>{const b=box(it);return !(r.x+w<b.x||b.x+b.w<r.x||r.y+h<b.y||b.y+b.h<r.y)});
+    if(!hit)return c;
+  }
+  return {x:120+Math.random()*760,y:120+Math.random()*460};
+}
+function add(type){
+  const s=type==="cell"?1.7:1.1,e=(EXT[type]||50)*s*2;
+  const p=freeSpot(e,e);
+  const it={id:uid++,type,x:Math.round(p.x),y:Math.round(p.y),s,label:"",o:1};
+  items.push(it);sel=it.id;render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawMode)finishDraft();});
+let drag=null;
+stage.addEventListener("pointerdown",e=>{
+  if(drawMode){drawDown(e);return;}
+  const g=e.target.closest("g[data-id]");
+  if(g){sel=+g.dataset.id;const it=items.find(i=>i.id===sel);
+    const pt=toSvg(e);drag={id:sel,dx:pt.x-it.x,dy:pt.y-it.y};
+    stage.setPointerCapture(e.pointerId);render();
+    if(innerWidth<760)panel.classList.add("open");}
+  else {sel=null;render();}
+});
+stage.addEventListener("pointermove",e=>{
+  if(drawMode){drawMove(e);return;}
+  if(!drag)return;const it=items.find(i=>i.id===drag.id);if(!it)return;
+  const pt=toSvg(e);it.x=Math.round(pt.x-drag.dx);it.y=Math.round(pt.y-drag.dy);render();
+});
+stage.addEventListener("pointerup",e=>{if(drawMode){drawUp();return;}if(drag){drag=null;scheduleSave();}});
+stage.addEventListener("pointercancel",()=>{if(drawMode){dGrab=null;dGhost=null;render();}drag=null;});
+function toSvg(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*700};}
+function syncPanel(){
+  const it=items.find(i=>i.id===sel);
+  if(!it){panel.innerHTML=`<label>Nothing selected</label><p class="hint">Choose an item in the list on the left — or a figure under “Figures”. Drag the drawing to move it. Select it to change its name and size.</p><p class="hint"><b>Database:</b> ${MOLDATA.length} well-known biomolecules, drawn as skeletal formulas (bond-line). Carbon atoms are corners; heteroatoms carry their symbol.</p><p class="hint"><b>Draw your own:</b> press “✎ Draw structure” and drag from atom to atom. New bonds snap to 120°, and each atom accepts only as many bonds as its valence allows. Particles — quarks, electron, proton, neutron and photons — are under “Particles”.</p><p class="hint"><b>Export:</b> PNG saves an image, SVG saves the vector. The drawing is saved automatically on this device.</p>`;return;}
+  const isMol=it.type==="mol",m=isMol?MOLDATA[it.mi]:null,isMolLike=!!molOf(it);
+  panel.innerHTML=`
+    ${(isMol||it.type==="drawn")?`<div class="molhead"><b>${isMol?m.n:"Custom molecule"}</b><p class="molmeta">${isMol?m.c+" · "+m.f:(it.mol.f||"")}</p><p>${isMol?m.d:"Built with the structure editor — valence-checked, hydrogens implied."}</p></div>`:""}
+    <label>Figure name</label>
+    <input type="text" id="fLab" value="${(it.label||"").replace(/"/g,"&quot;")}" placeholder="${isMol?m.n.split(" (")[0]:"e.g. Ethanol"}">
+    <label>Size</label>
+    <input type="range" id="fSize" min="${isMolLike?4:0.3}" max="${isMolLike?120:4}" step="${isMolLike?0.5:0.05}" value="${it.s}">
+    ${isMol?"":`<label>Marker (dot)</label>
+    <div class="swatches">${[["#2383e2","Blue"],["#d9684a","Red"],["#4f9c5c","Green"],["#8d6bb8","Purple"],["#3a3a44","Black"]].map(([c])=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
+    <label>Type</label>
+    <select id="fType">${it.type==="drawn"?`<option value="drawn" selected>Custom molecule (drawn)</option>`:""}${(mode==="cell"?CELL_ORDER:FIGURE_ORDER).map(k=>`<option value="${k}" ${k===it.type?"selected":""}>${PR[k].label}</option>`).join("")}</select>`}
+    <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDup">Duplicate</button><button class="btn" id="fDel">Delete</button></div>`;
+  panel.querySelector("#fLab").oninput=e=>{it.label=e.target.value;render();scheduleSave();};
+  panel.querySelector("#fSize").oninput=e=>{it.s=+e.target.value;render();scheduleSave();};
+  panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
+  const ft=panel.querySelector("#fType");if(ft)ft.onchange=e=>{if(e.target.value==="drawn")return;it.type=e.target.value;delete it.mol;render();scheduleSave();};
+  panel.querySelector("#fDel").onclick=()=>{items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
+  panel.querySelector("#fDup").onclick=()=>{const c={...it,id:uid++,x:it.x+26,y:it.y+26};items.push(c);sel=c.id;render();scheduleSave();};
+}
+document.getElementById("modeSeg").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(mode===b.dataset.mode)return;
+  scenes[mode]=items;
+  mode=b.dataset.mode;
+  items=scenes[mode]||[];
+  [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x===b));
+  sel=null;
+  if(!items.length)seedMode(mode);
+  buildPalette();render();scheduleSave();
+};
+function svgString(){
+  const inner=items.map(it=>{const g=drawItem(it);const lb=drawLabel(it);return g.outerHTML+(lb?lb.outerHTML:"");}).join("");
+  return `<svg xmlns="${NS}" viewBox="0 0 1000 700" width="2000" height="1400"><rect width="1000" height="700" fill="#fff"/>${inner}</svg>`;
+}
+/* gem i Rool hvis muligt, ellers download */
+async function saveToRool(name,blob){
+  if(!(window.rool&&rool.openFile)){download(name,blob);setStatus("Downloadet: "+name);return;}
+  try{
+    const r=await fetch(name,{method:"PUT",body:blob});
+    if(!r.ok)throw new Error(r.status);
+    rool.openFile("/rool-drive/Applications/bio-atlas/"+name);
+    setStatus("Gemt i Rool: "+name);
+  }catch(err){download(name,blob);setStatus("Downloadet i stedet: "+name);}
+}
+document.getElementById("btnPng").onclick=()=>{
+  const s=svgString();const img=new Image();
+  img.onload=()=>{const c=document.createElement("canvas");c.width=2000;c.height=1400;
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,2000,1400);
+    c.toBlob(b=>{download("bio-atlas.png",b);setStatus("Downloadet: bio-atlas.png");},"image/png");};
+  img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(s)));
+};
+document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Downloadet: bio-atlas.svg");};
+document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,scenes},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
+document.getElementById("btnClear").onclick=()=>{items=[];scenes[mode]=items;sel=null;render();scheduleSave();setStatus("Ryddet");};
+/* start scene */
+function seedMode(m){
+  items=[];sel=null;
+  if(m==="molecule"){
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Koffein")),x:250,y:170,s:26,label:"Koffein",o:1});
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Glukose")),x:720,y:180,s:24,label:"Glukose",o:1});
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("ATP")),x:250,y:520,s:20,label:"ATP",o:1});
+    items.push({id:uid++,type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Glycin")),x:720,y:520,s:26,label:"Glycin",o:1});
+  }else{
+    items.push({id:uid++,type:"cell",x:300,y:330,s:2.1,label:"Eukaryotic cell",labColor:"#3f6b58"});
+    items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitochondrion"});
+    items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Nucleus"});
+  }
+  scenes[m]=items;
+}
+function seed(){
+  items=[];uid=1;
+  items.push({id:uid++,type:"cell",x:300,y:330,s:2.1,label:"Eukaryotic cell",labColor:"#3f6b58"});
+  items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitochondrion"});
+  items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Nucleus"});
+  scenes.cell=items;
+  render();
+}
+/* start: read local storage first, else the Rool file, else the sample */
+function boot(saved,fromLocal){
+  if(saved&&Array.isArray(saved.items)&&!saved.scenes){saved={mode:saved.mode||"cell",scenes:{[saved.mode||"cell"]:saved.items}};}
+  if(saved&&saved.scenes){
+    mode=saved.mode||"cell";
+    Object.keys(saved.scenes).forEach(k=>{scenes[k]=saved.scenes[k]||[]});
+    items=scenes[mode]||[];
+    uid=items.length?Math.max(...items.map(i=>i.id))+1:1;
+    [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
+    if(!items.length)seedMode(mode);
+    buildPalette();render();
+    if(fromLocal)setStatus("Loaded from this device");
+  }else{
+    seed();buildPalette();
+  }
+}
+const localSaved=Store.read();
+if(localSaved&&(Array.isArray(localSaved.items)||localSaved.scenes)){
+  boot(localSaved,true);
+}else{
+  fetch("scene.json").then(r=>r.ok?r.json():null).then(d=>boot(d||null)).catch(()=>boot(null));
+}
+</script>
+<script>
+/* PWA: service worker, so the app opens without a network */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
