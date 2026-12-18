@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8a5a7a">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>Postpartum &amp; C-section Coach</title><link rel="icon" href="./icon.png">
+<style>
+:root{color-scheme:light} :root[data-rool-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--rool-font,system-ui,sans-serif);background:var(--rool-background,#f7f7f5);color:var(--rool-foreground,#1d1d1f)}
+header{padding:12px 14px;border-bottom:1px solid var(--rool-border,#e5e5e3);background:var(--rool-card,#fff);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:15px;margin:0}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--rool-card,#fff);border:1px solid var(--rool-border,#e5e5e3);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--rool-muted-foreground,#8a8a8e);margin:0 0 8px}
+h3{font-size:15px;margin:0 0 4px}
+label{display:block;font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);margin:8px 0 3px}
+input,select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:14px}
+input[type=range]{padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:110px}
+button.pri{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff);border:0;border-radius:9px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer}
+button.gh{border:1px solid var(--rool-border,#e5e5e3);background:transparent;color:inherit;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+.alert{background:#fff1f0;border:1px solid #ffb4ac;color:#8a1c12;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px}
+:root[data-rool-theme="dark"] .alert{background:#3a1512;border-color:#7a2a22;color:#ffb4ac}
+.alert b{display:block;margin-bottom:4px}
+.ex{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--rool-border,#e5e5e3)}
+.ex input{margin-top:3px;width:20px;height:20px;flex:none}
+.ex .m{flex:1}.ex small{display:block;color:var(--rool-muted-foreground,#8a8a8e);font-size:12px;margin-top:2px}
+.ex.done .m b{text-decoration:line-through;color:var(--rool-muted-foreground,#8a8a8e)}
+.week{font-size:13px;color:var(--rool-muted-foreground,#8a8a8e)}
+.hist{display:flex;gap:6px;align-items:flex-end;height:64px;margin-top:8px}
+.hist div{flex:1;background:var(--rool-primary,#2383e2);border-radius:4px 4px 0 0;min-height:3px;opacity:.75}
+.hint{font-size:12px;color:var(--rool-muted-foreground,#8a8a8e)}
+</style></head><body>
+<header><h1>Postpartum &amp; C-section Coach</h1><span style="flex:1"></span><span class="hint" id="wk"></span></header>
+<main>
+<div class="alert" id="flags"><b>Red flag? Contact your midwife, doctor or emergency services right away</b>Bleeding that soaks a pad in an hour · fever over 38 °C · increasing pain · a red, swollen or oozing wound · shortness of breath or chest pain · heaviness or tenderness in the calf · thoughts of harming yourself or your baby.</div>
+
+<div class="card" id="setup"><h2>About the birth</h2>
+<div class="row"><div><label>Date of birth</label><input type="date" id="birth"></div>
+<div><label>Type of birth</label><select id="type"><option value="vaginal">Vaginal birth</option><option value="section">C-section</option></select></div>
+<div><label>Number of children (0 = first)</label><input type="number" id="kids" min="0" value="0"></div></div>
+<div style="margin-top:10px"><button class="pri" id="saveP">Save</button></div></div>
+
+<div class="card"><h2>Today’s check-in</h2>
+<div class="row">
+<div><label>Pain (0–10): <b id="vPain">3</b></label><input type="range" id="pain" min="0" max="10" value="3"></div>
+<div><label>Energy (0–10): <b id="vEn">5</b></label><input type="range" id="energy" min="0" max="10" value="5"></div>
+<div><label>Mood (0–10): <b id="vMo">6</b></label><input type="range" id="mood" min="0" max="10" value="6"></div></div>
+<div class="row"><div><label>Bleeding</label><select id="bleed"><option value="ingen">None</option><option value="let">Light</option><option value="moderat">Moderate</option><option value="kraftig">Heavy</option></select></div>
+<div><label>Pelvic floor exercises today</label><select id="pf"><option value="ja">Yes</option><option value="nej">No</option></select></div></div>
+<div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="pri" id="saveC">Save check-in</button><span class="hint" id="msg"></span></div>
+<div class="hist" id="hist"></div><div class="hint" id="histLbl"></div></div>
+
+<div class="card"><h2 id="phase">Plan</h2><div class="week" id="phaseSub"></div><div id="plan"></div></div>
+
+<div class="card"><h2>Recent check-ins</h2><div id="log"></div></div>
+</main>
+<script>
+let S={profile:{},checkins:[],done:{}};
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+async function load(){let ok=false;try{const ls=localStorage.getItem("recovery-coach:v1");if(ls){S=JSON.parse(ls);ok=true;}}catch(e){}if(!ok){try{const r=await fetch("state.json",{cache:"no-store"});if(r.ok)S=await r.json();}catch(e){}}}
+async function save(){try{localStorage.setItem("recovery-coach:v1",JSON.stringify(S));}catch(e){}try{await fetch("state.json",{method:"PUT",body:JSON.stringify(S)});}catch(e){}}
+const PLANS={
+ base:[
+  {w:[0,2],t:"Week 1–2 · Settle in",items:[
+   ["d1","Deep breathing — 5 min, 3 times a day","Slow inhale through the nose, out through the mouth. Re-engages the diaphragm."],
+   ["d2","Ankle and foot pumps — 20 reps","Counters swelling and blood clots."],
+   ["d3","Short walks — 5–10 min, several times a day","As much as your body allows."],
+   ["d4","Rest when the baby sleeps","Sleep is training in this phase."]]},
+  {w:[2,4],t:"Week 3–4 · Gentle movement",items:[
+   ["d5","Walk 15–20 min daily","Outdoors if you can."],
+   ["d6","Pelvic tilts — 10 reps","Lie on your back, tip the tailbone towards the floor."],
+   ["d7","Pelvic floor — 8 gentle squeezes, 3 sets","Only if pain-free. Squeeze and release fully."],
+   ["d8","Knee to chest, alternating — 10","Gentle hip movement."]]},
+  {w:[4,6],t:"Week 5–6 · Walk longer",items:[
+   ["d9","Walk 25–30 min","Pace: you can talk."],
+   ["d10","Pelvic floor — 10 squeezes x 3 sets","Hold 3–5 sec."],
+   ["d11","Wall slides into lunge — 8 per leg","Strengthens the hip without loading the pelvis."]]},
+  {w:[6,12],t:"Week 7–12 · After the 6-week check",
+   sub:"Only after your doctor’s or midwife’s 6-week check — and only if you are pain-free.",
+   items:[
+   ["d12","Pelvic floor — 10 squeezes x 3, hold 5–8 sec","Quality over quantity."],
+   ["d13","Glute bridges — 8 x 2 sets","Only if there is no downward heaviness."],
+   ["d14","Bird-dog — 6 per side x 2","Keep back and belly still."],
+   ["d15","Bodyweight squat to a chair — 8 x 2","Sit down slowly."],
+   ["d16","Walk 30–40 min","Build up gradually."]]},
+  {w:[12,26],t:"Month 4–6 · Build up",items:[
+   ["d17","Progressive strength 2–3 times a week","Squat, light deadlift, rows, bird-dog."],
+   ["d18","Running test — 30 min walk without symptoms","Then 1 min easy run / 1 min walk x 10."],
+   ["d19","Jump test — 10 hops on one leg","No leaking, heaviness or pain."],
+   ["d20","Run again once the test is green","Start with short runs twice a week."]]}
+ ],
+ section:[
+  {w:[0,2],t:"Week 1–2 · Wound and rest (C-section)",items:[
+   ["s1","Deep breathing — 5 min x 3 daily","Gentle on the scar."],
+   ["s2","Ankle pumps — 20 reps","Clot prevention."],
+   ["s3","No heavy lifting (more than the baby)","No vacuuming, no unnecessary stairs."],
+   ["s4","Short walk on one level — 5–10 min","Keep the scar dry and clean."]]},
+  {w:[2,6],t:"Week 3–6 · Careful build-up",items:[
+   ["s5","Walk 10–20 min daily","Increase slowly."],
+   ["s6","Pelvic tilts and knee to chest — 8","Gentle, no rushing."],
+   ["s7","Pelvic floor — 6 squeezes x 3","Only once the scar is pain-free."],
+   ["s8","No abdominal exercises (crunches) yet","Risk of hernia and diastasis."]]},
+  {w:[6,12],t:"Week 7–12 · After the 6-week check",
+   sub:"Must be cleared by your doctor — especially if the scar is tender or you feel downward heaviness.",
+   items:[
+   ["s9","Pelvic floor — 10 squeezes x 3","Hold 5 sec."],
+   ["s10","Glute bridges — 8 x 2","Start with 3 reps, feel the scar."],
+   ["s11","Bird-dog — 6 per side","Keep the belly still."],
+   ["s12","Walk 25–30 min","Pace: you can talk."]]},
+  {w:[12,26],t:"Month 4–6 · Back to strength",items:[
+   ["s13","Light strength twice a week","Squat to a chair, rows, shoulder press — no lifting over 10 kg before week 12."],
+   ["s14","Core: dead-bug without pulling the scar","Stop at any discomfort."],
+   ["s15","Running test — 30 min walk without symptoms","Then 1 min run / 1 min walk x 10."],
+   ["s16","Run again once the test is green","No jumping before that."]]}
+ ]};
+function weeks(){const b=S.profile.birth;if(!b)return null;return Math.floor((Date.now()-new Date(b))/6048e5);}
+function build(){document.querySelectorAll(".tab").forEach(()=>{});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.p));});}
+function renderPhase(){
+ const p=S.profile;if(!p.birth){$("wk").textContent="";$("phase").textContent="Plan";$("phaseSub").textContent="Enter the date of birth to see your plan.";$("plan").innerHTML="";return;}
+ const w=weeks();$("wk").textContent="Week "+w+" after birth";
+ const plan=PLANS[p.type==="section"?"section":"base"];let ph=plan.find(x=>w>=x.w[0]&&w<x.w[1])||plan[plan.length-1];
+ $("phase").textContent=ph.t;$("phaseSub").textContent=ph.sub||(p.type==="section"?"C-section: stop at pain, heaviness or bleeding.":"Vaginal birth: stop at pain, heaviness or bleeding.");
+ const t=today();$("plan").innerHTML="";
+ ph.items.forEach(it=>{const k="d"+w+"-"+it[0]+"-"+t;const dn=!!S.done[it[0]+"@"+w];
+  const d=document.createElement("label");d.className="ex"+(dn?" done":"");
+  d.innerHTML='<input type="checkbox" '+(dn?"checked":"")+'><div class="m"><b>'+esc(it[1])+'</b><small>'+esc(it[2])+'</small></div>';
+  d.querySelector("input").onchange=e=>{if(e.target.checked)S.done[it[0]+"@"+w]=true;else delete S.done[it[0]+"@"+w];d.classList.toggle("done",e.target.checked);save();};
+  $("plan").appendChild(d);});
+ $("setup").style.display="block";
+}
+function renderLog(){
+ const c=S.checkins.slice(-14);
+ $("hist").innerHTML=c.map(x=>'<div style="height:'+(x.energy*8+6)+'px" title="'+x.d+'"></div>').join("");
+ $("histLbl").textContent=c.length?("Energy, last "+c.length+" days"):"";
+ $("log").innerHTML=S.checkins.slice().reverse().slice(0,10).map(x=>'<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--rool-border,#e5e5e3);font-size:13px"><b>'+x.d+'</b><span>pain '+x.pain+'</span><span>energy '+x.energy+'</span><span>mood '+x.mood+'</span><span>bleeding '+esc(x.bleed)+'</span><span>pelvic '+(x.pf?"yes":"no")+'</span></div>').join("")||'<span class="hint">None yet.</span>';
+}
+["pain","energy","mood"].forEach(k=>$(k).oninput=()=>$({pain:"vPain",energy:"vEn",mood:"vMo"}[k]).textContent=$(k).value);
+$("saveP").onclick=()=>{S.profile={birth:$("birth").value,type:$("type").value,kids:+$("kids").value||0};renderPhase();save();};
+$("saveC").onclick=()=>{if(!S.profile.birth){$("msg").textContent="Save the date of birth first.";return;}
+ const rec={d:today(),pain:+$("pain").value,energy:+$("energy").value,mood:+$("mood").value,bleed:$("bleed").value,pf:$("pf").value==="ja"};
+ S.checkins=S.checkins.filter(x=>x.d!==rec.d);S.checkins.push(rec);S.checkins.sort((a,b)=>a.d<b.d?-1:1);$("msg").textContent="Saved.";renderLog();save();};
+load().then(()=>{const p=S.profile;if(p.birth){$("birth").value=p.birth;$("type").value=p.type||"vaginal";$("kids").value=p.kids||0;}renderPhase();renderLog();});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#6b5b3e">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>Senior Dog Care</title><link rel="icon" href="./icon.png">
+<style>
+:root{color-scheme:light} :root[data-rool-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--rool-font,system-ui,sans-serif);background:var(--rool-background,#f7f7f5);color:var(--rool-foreground,#1d1d1f)}
+header{padding:12px 14px;border-bottom:1px solid var(--rool-border,#e5e5e3);background:var(--rool-card,#fff);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:15px;margin:0}
+.tabs{display:flex;gap:4px;width:100%;margin-top:8px;flex-wrap:wrap}
+.tab{flex:1;min-width:80px;border:1px solid var(--rool-border,#e5e5e3);background:transparent;color:inherit;border-radius:8px;padding:7px;font-size:13px;cursor:pointer}
+.tab.on{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff);border-color:transparent}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:var(--rool-card,#fff);border:1px solid var(--rool-border,#e5e5e3);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--rool-muted-foreground,#8a8a8e);margin:0 0 8px}
+label{display:block;font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:14px}
+input[type=range]{padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:110px}
+button.pri{background:var(--rool-primary,#2383e2);color:var(--rool-primary-foreground,#fff);border:0;border-radius:9px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer}
+button.gh{border:1px solid var(--rool-border,#e5e5e3);background:transparent;color:inherit;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+.item{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--rool-border,#e5e5e3);font-size:14px}
+.item .m{flex:1}.item small{display:block;color:var(--rool-muted-foreground,#8a8a8e);font-size:12px}
+.item input[type=checkbox]{width:22px;height:22px;flex:none}
+.del{border:0;background:transparent;color:var(--rool-muted-foreground,#8a8a8e);cursor:pointer;font-size:18px;padding:2px 6px}
+.chart{display:flex;gap:4px;align-items:flex-end;height:80px;margin-top:8px}
+.chart div{flex:1;background:var(--rool-primary,#2383e2);border-radius:3px 3px 0 0;opacity:.75;min-height:2px}
+.hint{font-size:12px;color:var(--rool-muted-foreground,#8a8a8e)}
+.pane{display:none}.pane.on{display:block}
+.due{background:#fff6e0;border:1px solid #f0cf8a;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+:root[data-rool-theme="dark"] .due{background:#3a2f14;border-color:#7a5f22}
+</style></head><body>
+<header><h1 id="ttl">Senior Dog Care</h1><span style="flex:1"></span><span class="hint" id="stat"></span>
+<div class="tabs"><button class="tab on" data-p="a">Today</button><button class="tab" data-p="b">Medication</button><button class="tab" data-p="c">Vet</button><button class="tab" data-p="d">Weight &amp; profile</button></div></header>
+<main>
+<div class="due" id="due" style="display:none"></div>
+<section class="pane on" id="p-a">
+<div class="card"><h2>Today’s medication</h2><div id="medsToday"></div></div>
+<div class="card"><h2>Today’s log</h2>
+<div class="row"><div><label>Stiffness/mobility (0–10, high = worse): <b id="vS">3</b></label><input type="range" id="stiff" min="0" max="10" value="3"></div>
+<div><label>Appetite (0–10): <b id="vA">7</b></label><input type="range" id="appetite" min="0" max="10" value="7"></div>
+<div><label>Walk (min)</label><input type="number" id="walk" min="0" value="20"></div></div>
+<label>Note (limp, fall, cough …)</label><textarea id="note" style="min-height:60px"></textarea>
+<div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="pri" id="saveL">Save day</button><span class="hint" id="msg"></span></div></div>
+<div class="card"><h2>Last 14 days — stiffness</h2><div class="chart" id="mini"></div><div class="hint" id="miniLbl"></div></div>
+</section>
+<section class="pane" id="p-b">
+<div class="card"><h2>New medication</h2>
+<div class="row"><div><label>Name</label><input id="mName" placeholder="Rimadyl"></div><div><label>Dose</label><input id="mDose" placeholder="50 mg"></div><div><label>When</label><select id="mWhen"><option>Morning</option><option>Evening</option><option>Morning and evening</option><option>As needed</option></select></div></div>
+<label>Note</label><input id="mNote" placeholder="With food, avoid …">
+<div style="margin-top:10px"><button class="pri" id="addM">Add</button></div></div>
+<div class="card"><h2>Current medication</h2><div id="medsList"></div></div>
+</section>
+<section class="pane" id="p-c">
+<div class="card"><h2>New visit</h2>
+<div class="row"><div><label>Date</label><input type="date" id="vDate"></div><div><label>Reason</label><input id="vReason" placeholder="Annual check-up"></div><div><label>Next check-up</label><input type="date" id="vNext"></div></div>
+<label>Vet notes</label><textarea id="vNote" style="min-height:60px"></textarea>
+<div style="margin-top:10px"><button class="pri" id="addV">Add</button></div></div>
+<div class="card"><h2>Visits</h2><div id="vetList"></div></div>
+</section>
+<section class="pane" id="p-d">
+<div class="card"><h2>About the dog</h2>
+<div class="row"><div><label>Name</label><input id="dName" placeholder="Luna"></div><div><label>Breed</label><input id="dBreed" placeholder="Labrador"></div><div><label>Born</label><input type="date" id="dBirth"></div></div>
+<div style="margin-top:10px"><button class="pri" id="saveD">Save</button></div></div>
+<div class="card"><h2>Weight</h2><div class="row"><div><label>Date</label><input type="date" id="wDate"></div><div><label>kg</label><input type="number" step="0.1" id="wKg"></div></div><div style="margin-top:10px"><button class="gh" id="addW">Add reading</button></div><div class="chart" id="wChart"></div><div class="hint" id="wLbl"></div></div>
+<div class="card"><h2>For the vet</h2><textarea id="out" style="min-height:180px" readonly></textarea><div style="margin-top:8px"><button class="gh" id="gen">Build summary</button> <button class="gh" id="copy">Copy</button></div></div>
+</section>
+</main>
+<script>
+let S={dog:{},meds:[],vets:[],logs:[],weights:[],given:{}};const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+async function load(){let ok=false;try{const ls=localStorage.getItem("senior-dog-care:v1");if(ls){S=Object.assign(S,JSON.parse(ls));ok=true;}}catch(e){}if(!ok){try{const r=await fetch("state.json",{cache:"no-store"});if(r.ok)S=Object.assign(S,await r.json());}catch(e){}}}
+async function save(){try{localStorage.setItem("senior-dog-care:v1",JSON.stringify(S));}catch(e){}try{await fetch("state.json",{method:"PUT",body:JSON.stringify(S)});}catch(e){}}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.p));});
+["stiff","appetite"].forEach(k=>$(k).oninput=()=>$({stiff:"vS",appetite:"vA"}[k]).textContent=$(k).value);
+function given(){return S.given[today()]||[];}
+function render(){
+ const d=S.dog;const age=d.birth?Math.floor((Date.now()-new Date(d.birth))/31557600000):null;
+ $("ttl").textContent=(d.name?d.name+" · ":"")+"Senior Dog Care";$("stat").textContent=(age?age+" yr · ":"")+S.logs.length+" days";
+ $("medsToday").innerHTML=S.meds.length?"":'<span class="hint">No medication added.</span>';
+ S.meds.forEach(m=>{const on=given().includes(m.id);const el=document.createElement("label");el.className="item";
+  el.innerHTML='<input type="checkbox" '+(on?"checked":"")+'><div class="m"><b>'+esc(m.name)+'</b> '+esc(m.dose)+'<small>'+esc(m.when)+(m.note?" · "+esc(m.note):"")+'</small></div>';
+  el.querySelector("input").onchange=e=>{const g=S.given[today()]||[];S.given[today()]=e.target.checked?[...new Set([...g,m.id])]:g.filter(x=>x!==m.id);save();};
+  $("medsToday").appendChild(el);});
+ $("medsList").innerHTML=S.meds.map(m=>'<div class="item"><div class="m"><b>'+esc(m.name)+'</b> '+esc(m.dose)+'<small>'+esc(m.when)+(m.note?" · "+esc(m.note):"")+'</small></div><button class="del" data-rm="'+m.id+'">×</button></div>').join("")||'<span class="hint">None.</span>';
+ $("medsList").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{S.meds=S.meds.filter(x=>x.id!==b.dataset.rm);render();save();});
+ const vs=S.vets.slice().sort((a,b)=>a.date<b.date?1:-1);
+ $("vetList").innerHTML=vs.map(v=>'<div class="item"><div class="m"><b>'+v.date+' — '+esc(v.reason)+'</b><small>'+(v.next?"Next: "+v.next:"")+(v.note?" · "+esc(v.note):"")+'</small></div><button class="del" data-rm="'+v.id+'">×</button></div>').join("")||'<span class="hint">No visits yet.</span>';
+ $("vetList").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{S.vets=S.vets.filter(x=>x.id!==b.dataset.rm);render();save();});
+ const l=S.logs.slice(-14);$("mini").innerHTML=l.map(e=>'<div style="height:'+Math.max(4,e.stiffness*9)+'%" title="'+e.d+'"></div>').join("");
+ $("miniLbl").textContent=l.length?l[0].d+" → "+l[l.length-1].d:"No entries yet.";
+ const w=S.weights.slice(-20);if(w.length){const mn=Math.min(...w.map(x=>x.kg))-1,mx=Math.max(...w.map(x=>x.kg))+1;
+  $("wChart").innerHTML=w.map(x=>'<div style="height:'+Math.max(5,(x.kg-mn)/(mx-mn)*100)+'%" title="'+x.d+": "+x.kg+' kg"></div>').join("");$("wLbl").textContent=w[0].kg+" kg ("+w[0].d+") → "+w[w.length-1].kg+" kg ("+w[w.length-1].d+")";}
+ // due reminders
+ let due=[];const t=today();
+ S.meds.forEach(m=>{});
+ vs.forEach(v=>{if(v.next){const dl=Math.round((new Date(v.next)-new Date(t))/864e5);if(dl<=14)due.push("Vet check-up "+(dl<0?"was due "+(-dl)+" days ago":"in "+dl+" days")+" ("+v.next+").");}});
+ if(due.length){$("due").style.display="block";$("due").innerHTML="<b>Reminder</b> "+due.join(" ");}
+}
+$("addM").onclick=()=>{if(!$("mName").value)return;S.meds.push({id:"m"+Date.now(),name:$("mName").value,dose:$("mDose").value,when:$("mWhen").value,note:$("mNote").value});$("mName").value="";$("mDose").value="";$("mNote").value="";render();save();};
+$("addV").onclick=()=>{if(!$("vDate").value)return;S.vets.push({id:"v"+Date.now(),date:$("vDate").value,reason:$("vReason").value,next:$("vNext").value,note:$("vNote").value});$("vReason").value="";$("vNote").value="";$("vNext").value="";render();save();};
+$("addW").onclick=()=>{const kg=parseFloat($("wKg").value);if(!kg||!$("wDate").value)return;S.weights=S.weights.filter(x=>x.d!==$("wDate").value);S.weights.push({d:$("wDate").value,kg});S.weights.sort((a,b)=>a.d<b.d?-1:1);$("wKg").value="";render();save();};
+$("saveD").onclick=()=>{S.dog={name:$("dName").value,breed:$("dBreed").value,birth:$("dBirth").value};render();save();};
+$("saveL").onclick=()=>{const rec={d:today(),stiffness:+$("stiff").value,appetite:+$("appetite").value,walk:+$("walk").value||0,note:$("note").value};
+ S.logs=S.logs.filter(x=>x.d!==rec.d);S.logs.push(rec);S.logs.sort((a,b)=>a.d<b.d?-1:1);$("msg").textContent="Saved.";render();save();};
+$("gen").onclick=()=>{const d=S.dog;const es=S.logs.slice(-30);const n=es.length;const g=k=>n?(es.reduce((a,e)=>a+k(e),0)/n):0;
+ $("out").value=(d.name?d.name+((d.breed?", "+d.breed:"")+(d.birth?", born "+d.birth:""))+"\n\n":"")+
+ "Owner log, last "+n+" days:\nStiffness/mobility (0–10): avg "+g(e=>e.stiffness).toFixed(1)+", worst day "+Math.max(0,...es.map(e=>e.stiffness))+"\nAppetite (0–10): avg "+g(e=>e.appetite).toFixed(1)+"\nDaily walk: avg "+g(e=>e.walk).toFixed(0)+" min\n"+
+ (S.weights.length?"Weight: "+S.weights.slice(-1)[0].kg+" kg ("+S.weights.slice(-1)[0].d+")\n":"")+
+ "Medication: "+S.meds.map(m=>m.name+" "+m.dose+" ("+m.when.toLowerCase()+")").join("; ")+"\n"+
+ "Most recent vet visit: "+(S.vets.slice().sort((a,b)=>a.date<b.date?1:-1)[0]||{}).reason+" "+((S.vets.slice().sort((a,b)=>a.date<b.date?1:-1)[0]||{}).date||"")+"\n\nNotes:\n"+es.filter(e=>e.note).map(e=>e.d+": "+e.note).join("\n");};
+$("copy").onclick=()=>{$("out").select();document.execCommand("copy");};
+load().then(()=>{const d=S.dog;if(d.name){$("dName").value=d.name;$("dBreed").value=d.breed||"";$("dBirth").value=d.birth||"";}
+ $("vDate").value=today();$("wDate").value=today();
+ const e=S.logs.find(x=>x.d===today());if(e){$("stiff").value=e.stiffness;$("vS").textContent=e.stiffness;$("appetite").value=e.appetite;$("vA").textContent=e.appetite;$("walk").value=e.walk;$("note").value=e.note||"";}
+ render();});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
