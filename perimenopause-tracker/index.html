@@ -101,4 +101,29 @@ $("copy").onclick=()=>{$("out").select();document.execCommand("copy");};
 load().then(()=>{$("d").value=today();const e=S.entries.find(x=>x.d===today());if(e){$("flashes").value=e.flashes;$("vF").textContent=e.flashes;$("sweat").value=e.sweat?"1":"0";$("sleep").value=e.sleep;$("vS").textContent=e.sleep;$("mood").value=e.mood;$("vM").textContent=e.mood;$("fog").value=e.fog;$("vG").textContent=e.fog;$("joint").value=e.joint;$("vJ").textContent=e.joint;$("migraine").value=e.migraine?"1":"0";$("bleed").value=e.bleed;$("note").value=e.note||"";}render();});
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<div id="bkBar" style="position:fixed;right:12px;bottom:12px;z-index:9999;display:flex;gap:8px;font:13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <button id="bkExport" title="Download a copy of your data" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Backup</button>
+  <button id="bkImport" title="Restore from a backup file" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Restore</button>
+  <input id="bkFile" type="file" accept="application/json,.json" style="display:none">
+</div>
+<script>
+(function(){
+  var K="perimenopause-tracker:v1";
+  function dl(){var raw=localStorage.getItem(K);if(!raw){alert("Nothing saved yet.");return;}
+    var b=new Blob([raw],{type:"application/json"});var u=URL.createObjectURL(b);var a=document.createElement("a");
+    a.href=u;a.download="Perimenopause Log backup "+new Date().toISOString().slice(0,10)+".json";a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);},1000);}
+  document.getElementById("bkExport").onclick=dl;
+  var f=document.getElementById("bkFile");
+  document.getElementById("bkImport").onclick=function(){f.value="";f.click();};
+  f.onchange=function(){var file=f.files[0];if(!file)return;var r=new FileReader();
+    r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=="object")throw 0;
+      if(!confirm("Replace all data in this app with the backup? This cannot be undone."))return;
+      localStorage.setItem(K,JSON.stringify(d));location.reload();}
+      catch(e){alert("That file is not a valid backup for this app.");}};
+    r.readAsText(file);};
+})();
+</script>
+
+</body></html>

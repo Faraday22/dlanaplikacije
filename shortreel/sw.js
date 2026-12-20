@@ -1,5 +1,5 @@
 /* Service worker: cacher app-skallet, så appen åbner uden net. */
-const CACHE = "app-v1";
+const CACHE = "app-v3";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

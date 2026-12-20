@@ -28,7 +28,16 @@ main{flex:1;display:flex;min-height:0}
 .thumb.on{border-color:var(--rool-primary,#2383e2)}
 .thumb .no{position:absolute;left:3px;top:2px;font-size:9px;color:#fff;text-shadow:0 1px 2px #000;font-weight:700}
 #center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;min-width:0;background:var(--rool-subtle-foreground,#f2f2f0)}
-#view{max-height:100%;max-width:100%;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#000}
+#stage{position:relative;display:flex;max-width:100%;max-height:100%;min-height:0}
+#view{max-height:100%;max-width:100%;min-height:0;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#000;display:block}
+#safe{position:absolute;inset:0;border-radius:12px;overflow:hidden;pointer-events:none}
+#safe .sz{position:absolute;box-sizing:border-box;border:1.5px dashed rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.42)}
+#safe .szl{position:absolute;left:8%;right:8%;bottom:6.5%;color:#fff;font:600 10px system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000;letter-spacing:.02em}
+#safe .cap{position:absolute;left:0;right:0;top:0;padding:4px 6px;color:#fff;font:600 9.5px system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 1px 2px #000}
+#safe .right{position:absolute;right:0;top:0;bottom:0;width:14%;background:rgba(0,0,0,.35);border-left:1px dashed rgba(255,255,255,.55)}
+#safe .band{position:absolute;left:0;right:0;background:rgba(0,0,0,.35)}
+#safe .band.top{top:0;height:10%}
+#safe .band.bot{bottom:0;height:20%}
 #right{width:250px;flex:none;border-left:1px solid var(--rool-border,#e5e5e3);overflow:auto;padding:10px;background:var(--rool-card,#fff);font-size:12px}
 #right label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--rool-muted-foreground,#8a8a8e);margin:10px 0 4px}
 #right input[type=text],#right textarea,#right select,#right input[type=number]{width:100%;padding:6px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px}
@@ -50,6 +59,7 @@ main{flex:1;display:flex;min-height:0}
 <header>
   <h1>Short Reel</h1>
   <span style="flex:1"></span>
+  <button class="btn" id="bSafe" aria-pressed="false" title="Område hvor TikTok/Shorts/Reels dækker med UI">Sikker zone</button>
   <button class="btn" id="bPlay">▶ Afspil</button>
   <button class="btn" id="bPng">Gem billede</button>
   <button class="btn pri" id="bVid">Gem video</button>
@@ -63,7 +73,7 @@ main{flex:1;display:flex;min-height:0}
     <button class="btn" id="bDel" style="width:100%;margin-top:6px">Slet klip</button>
     <button class="btn" id="bSave" style="width:100%;margin-top:12px">Gem projekt</button>
   </div>
-  <div id="center"><canvas id="view" width="1080" height="1920"></canvas></div>
+  <div id="center"><div id="stage"><canvas id="view" width="1080" height="1920"></canvas><div id="safe" hidden></div></div></div>
   <aside id="right"></aside>
 </main>
 <script>
@@ -225,6 +235,45 @@ function renderThumbs(){
   });
 }
 function drawStill(){drawFrame(ctx,frames[sel],0.55);}
+/* ---------- sikker zone: hvor app-UIen dækker ---------- */
+let safeOn=false;
+const safeEl=document.getElementById("safe");const stageEl=document.getElementById("stage");
+function buildSafe(){
+  /* TikTok/Shorts/Reels: top ~10%, bund ~20% (captions + nav), højre ~14% (knapper).
+     Teksten skal helst stå i den midterste 4:5-boks. */
+  safeEl.innerHTML=
+    '<div class="cap">SIKKER ZONE — hold tekst her</div>'+
+    '<div class="band top"></div>'+
+    '<div class="band bot"></div>'+
+    '<div class="right"></div>'+
+    '<div class="sz" id="sz"></div>'+
+    '<div class="szl">bund-UI dækker ca. 20%</div>';
+}
+function layoutSafe(){
+  if(!safeOn)return;
+  const r=view.getBoundingClientRect(),s2=stageEl.getBoundingClientRect();
+  safeEl.style.left=(r.left-s2.left)+"px";safeEl.style.top=(r.top-s2.top)+"px";
+  safeEl.style.width=r.width+"px";safeEl.style.height=r.height+"px";
+  const w=r.width,h=r.height;
+  /* central 4:5 boks, centreret, max 90% bredde */
+  const bw=Math.min(w*0.86,h*0.8*0.8),bh=bw*5/4;
+  const b=safeEl.querySelector("#sz");
+  if(b){b.style.left=((w-bw)/2)+"px";b.style.top=((h-bh)/2)+"px";b.style.width=bw+"px";b.style.height=bh+"px";}
+}
+function toggleSafe(on){
+  safeOn=on===undefined?!safeOn:on;
+  safeEl.hidden=!safeOn;
+  if(safeOn&&!safeEl.querySelector(".sz"))buildSafe();
+  layoutSafe();
+  const bt=document.getElementById("bSafe");
+  bt.setAttribute("aria-pressed",safeOn?"true":"false");
+  bt.style.background=safeOn?"var(--rool-primary,#2383e2)":"";
+  bt.style.color=safeOn?"var(--rool-primary-foreground,#fff)":"";
+}
+document.getElementById("bSafe").onclick=()=>toggleSafe();
+addEventListener("resize",()=>{layoutSafe();renderThumbs();});
+const origStill=drawStill;
+drawStill=function(){origStill();layoutSafe();};
 /* ---------- panel ---------- */
 const right=document.getElementById("right");
 function buildPanel(){
@@ -354,5 +403,30 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 </script>
+
+<div id="bkBar" style="position:fixed;right:12px;bottom:12px;z-index:9999;display:flex;gap:8px;font:13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <button id="bkExport" title="Download a copy of your data" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Backup</button>
+  <button id="bkImport" title="Restore from a backup file" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Restore</button>
+  <input id="bkFile" type="file" accept="application/json,.json" style="display:none">
+</div>
+<script>
+(function(){
+  var K="short-reel:v1";
+  function dl(){var raw=localStorage.getItem(K);if(!raw){alert("Nothing saved yet.");return;}
+    var b=new Blob([raw],{type:"application/json"});var u=URL.createObjectURL(b);var a=document.createElement("a");
+    a.href=u;a.download="Short Reel backup "+new Date().toISOString().slice(0,10)+".json";a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);},1000);}
+  document.getElementById("bkExport").onclick=dl;
+  var f=document.getElementById("bkFile");
+  document.getElementById("bkImport").onclick=function(){f.value="";f.click();};
+  f.onchange=function(){var file=f.files[0];if(!file)return;var r=new FileReader();
+    r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=="object")throw 0;
+      if(!confirm("Replace all data in this app with the backup? This cannot be undone."))return;
+      localStorage.setItem(K,JSON.stringify(d));location.reload();}
+      catch(e){alert("That file is not a valid backup for this app.");}};
+    r.readAsText(file);};
+})();
+</script>
+
 </body>
 </html>

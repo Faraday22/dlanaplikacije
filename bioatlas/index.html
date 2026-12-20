@@ -73,6 +73,8 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
     <button data-mode="molecule" aria-pressed="false">Molecule</button>
   </div>
   <span style="flex:1"></span>
+  <select class="btn" id="selTpl" title="Start from a template"><option value="">Templates…</option></select>
+  <button class="btn" id="btnLabels" aria-pressed="true">Labels</button>
   <button class="btn" id="btnClear">Clear</button>
   <button class="btn" id="btnSave">Save</button>
   <button class="btn" id="btnPng">PNG</button>
@@ -90,7 +92,7 @@ const NS="http://www.w3.org/2000/svg";
 const stage=document.getElementById("stage");
 const palette=document.getElementById("palette");
 const panel=document.getElementById("panel");
-let mode="cell", items=[], sel=null, uid=1;
+let mode="cell", items=[], sel=null, uid=1, showLabels=true;
 const scenes={cell:[],molecule:[]};
 
 /* ---------- storage: localStorage, with in-memory fallback ---------- */
@@ -484,7 +486,8 @@ const MOLCATS=[...new Set(MOLDATA.map(m=>m.c))];
 function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
 const EXT={cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32,mol:46};
 /* ---------- molecule editor: build skeletal formulas by dragging ---------- */
-let drawMode=false,draft=null,dEl="C",dBond=1,dGrab=null,dGhost=null,dHover=-1,dHist=[];
+let drawMode=false,draft=null,dEl="C",dBond=1,dGrab=null,dGhost=null,dHover=-1,dHist=[],dTap=null;
+function clampPt(p){return {x:Math.max(16,Math.min(984,p.x)),y:Math.max(16,Math.min(684,p.y))};}
 const DRAW_ELS=["C","N","O","S","P","H","F","Cl"];
 /* valence: the maximum number of bond orders an atom can carry */
 const VAL={C:4,N:3,O:2,S:2,P:3,H:1,F:1,Cl:1,Br:1,I:1};
@@ -492,7 +495,7 @@ const SUB={1:"H",2:"H\u2082",3:"H\u2083",4:"H\u2084"};
 const BL=44;
 function molOf(it){return it.type==="mol"?MOLDATA[it.mi]:(it.type==="drawn"?it.mol:null);}
 function pushHist(){if(!draft)return;dHist.push(JSON.stringify(draft));if(dHist.length>80)dHist.shift();}
-function startDraft(){drawMode=true;draft={a:[],b:[]};dHist=[];dGrab=null;dGhost=null;dHover=-1;sel=null;buildPalette();render();}
+function startDraft(){drawMode=true;draft={a:[],b:[]};dHist=[];dGrab=null;dGhost=null;dHover=-1;dTap=null;sel=null;buildPalette();render();}
 function undoDraft(){if(!dHist.length)return;draft=JSON.parse(dHist.pop());dGrab=null;dGhost=null;dHover=-1;render();}
 function valUsed(i){let s=0;for(const b of draft.b)if(b[0]===i||b[1]===i)s+=b[2];return s;}
 function freeVal(i){return Math.max(0,(VAL[draft.a[i][3]]||4)-valUsed(i));}
@@ -553,28 +556,38 @@ function addBond(i,j,o){
 }
 function drawDown(e){
   if(!draft){draft={a:[],b:[]};dHist=[];}
-  const p=toSvg(e),hit=atomHit(p,-1,15);
+  const p=toSvg(e);
+  /* a forgiving hit radius: pressing just outside an atom still continues the chain from it */
+  let hit=atomHit(p,-1,16);
+  const loose=hit<0?atomHit(p,-1,BL*0.95):-1;
+  dTap=null;
   if(e.shiftKey&&hit>=0){
     pushHist();
     draft.a.splice(hit,1);
     draft.b=draft.b.filter(b=>b[0]!==hit&&b[1]!==hit).map(b=>[b[0]>hit?b[0]-1:b[0],b[1]>hit?b[1]-1:b[1],b[2]]);
     dGrab=null;render();return;
   }
-  const bi=bondHit(p);
+  const bi=hit<0?bondHit(p):-1;
   if(hit<0&&bi>=0){
-    pushHist();
-    const b=draft.b[bi],cap=Math.min(VAL[draft.a[b[0]][3]],VAL[draft.a[b[1]][3]]);
-    b[2]=b[2]>=3?1:b[2]+1;
-    if(b[2]>cap)b[2]=1;
+    /* pressing on a bond: continue the chain from its nearer end; a plain tap cycles the bond order */
+    const b=draft.b[bi],A=draft.a[b[0]],B=draft.a[b[1]];
+    const toA=Math.hypot(A[0]-p.x,A[1]-p.y),toB=Math.hypot(B[0]-p.x,B[1]-p.y);
+    dTap={bi,x:p.x,y:p.y,moved:false};
+    dGrab=toA<=toB?b[0]:b[1];dGhost=null;dHover=-1;
     render();return;
   }
+  if(hit<0&&loose>=0)hit=loose;
   if(hit>=0){dGrab=hit;dGhost=null;dHover=-1;}
-  else{pushHist();draft.a.push([p.x,p.y,"",dEl]);dGrab=draft.a.length-1;dGhost=null;dHover=-1;}
+  else{
+    const q=clampPt(p);
+    pushHist();draft.a.push([q.x,q.y,"",dEl]);dGrab=draft.a.length-1;dGhost=null;dHover=-1;
+  }
   render();
 }
 function drawMove(e){
   if(dGrab==null)return;
-  const p=toSvg(e),h=atomHit(p,dGrab);
+  const p=toSvg(e),h=atomHit(p,dGrab,26);
+  if(dTap&&Math.hypot(p.x-dTap.x,p.y-dTap.y)>6)dTap.moved=true;
   const bonded=h>=0&&draft.b.some(b=>(b[0]===dGrab&&b[1]===h)||(b[1]===dGrab&&b[0]===h));
   if(h>=0&&!bonded&&freeVal(dGrab)>=dBond&&freeVal(h)>=dBond){dHover=h;dGhost=null;}
   else{dHover=-1;dGhost=ghostFrom(dGrab,p);}
@@ -586,14 +599,25 @@ function updateDraft(){
   const fmEl=document.getElementById("dFormula");if(fmEl&&draft)fmEl.textContent=draftFormula()||"—";
 }
 function drawUp(){
+  if(dTap){
+    if(!dTap.moved){/* plain click on a bond: single -> double -> triple -> single */
+      pushHist();
+      const b=draft.b[dTap.bi],cap=Math.min(VAL[draft.a[b[0]][3]],VAL[draft.a[b[1]][3]]);
+      b[2]=b[2]>=3?1:b[2]+1;
+      if(b[2]>cap)b[2]=1;
+    }
+    dTap=null;dGrab=null;dGhost=null;dHover=-1;render();scheduleSave();return;
+  }
   if(dGrab==null)return;
   const i=dGrab;dGrab=null;
   const h=dHover;dHover=-1;
   if(h>=0){pushHist();addBond(i,h,dBond);}
   else if(dGhost){
     pushHist();
-    const n=draft.a.length;
-    draft.a.push([dGhost.x,dGhost.y,"",dEl]);
+    const n=draft.a.length,g=clampPt(dGhost);
+    /* never leave an orphan atom closer to an existing one than a bond length */
+    if(atomHit(g,-1,BL*0.55)>=0){dGhost=null;render();return;}
+    draft.a.push([g.x,g.y,"",dEl]);
     if(!addBond(i,n,dBond))draft.a.pop();
   }
   dGhost=null;render();scheduleSave();
@@ -681,7 +705,7 @@ function render(){
     const g=drawItem(it);g.dataset.id=it.id;
     if(it.id===sel){const mm2=molOf(it);const e=(mm2?molExtent(mm2):58/it.s)+10/it.s;const b=el("rect",{x:-e,y:-e,width:e*2,height:e*2,fill:"none",stroke:"#2383e2","stroke-width":1.4/it.s,"stroke-dasharray":`${5/it.s} ${4/it.s}`,rx:6/it.s});g.appendChild(b);}
     layer.appendChild(g);
-    const lb=drawLabel(it);if(lb)layer.appendChild(lb);
+    if(showLabels){const lb=drawLabel(it);if(lb)layer.appendChild(lb);}
   });
   document.getElementById("draft").innerHTML=draft?draftInner():"";
   const fmEl=document.getElementById("dFormula");if(fmEl&&draft)fmEl.textContent=draftFormula()||"—";
@@ -806,7 +830,7 @@ function add(type){
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawMode)finishDraft();});
 let drag=null;
 stage.addEventListener("pointerdown",e=>{
-  if(drawMode){drawDown(e);return;}
+  if(drawMode){try{stage.setPointerCapture(e.pointerId)}catch(_){}drawDown(e);return;}
   const g=e.target.closest("g[data-id]");
   if(g){sel=+g.dataset.id;const it=items.find(i=>i.id===sel);
     const pt=toSvg(e);drag={id:sel,dx:pt.x-it.x,dy:pt.y-it.y};
@@ -814,13 +838,19 @@ stage.addEventListener("pointerdown",e=>{
     if(innerWidth<760)panel.classList.add("open");}
   else {sel=null;render();}
 });
-stage.addEventListener("pointermove",e=>{
+/* pointer capture keeps the drag alive when the pointer leaves the canvas, so a stroke never breaks mid-way */
+window.addEventListener("pointermove",e=>{
   if(drawMode){drawMove(e);return;}
   if(!drag)return;const it=items.find(i=>i.id===drag.id);if(!it)return;
   const pt=toSvg(e);it.x=Math.round(pt.x-drag.dx);it.y=Math.round(pt.y-drag.dy);render();
 });
-stage.addEventListener("pointerup",e=>{if(drawMode){drawUp();return;}if(drag){drag=null;scheduleSave();}});
-stage.addEventListener("pointercancel",()=>{if(drawMode){dGrab=null;dGhost=null;render();}drag=null;});
+function endPointer(){
+  if(drawMode){if(dGrab!=null||dTap)drawUp();return;}
+  if(drag){drag=null;scheduleSave();}
+}
+window.addEventListener("pointerup",endPointer);
+window.addEventListener("pointercancel",()=>{if(drawMode){dGrab=null;dGhost=null;dTap=null;dHover=-1;render();}drag=null;});
+window.addEventListener("blur",()=>{if(drawMode&&(dGrab!=null||dTap))drawUp();});
 function toSvg(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*700};}
 function syncPanel(){
   const it=items.find(i=>i.id===sel);
@@ -879,6 +909,72 @@ document.getElementById("btnPng").onclick=()=>{
 document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Downloadet: bio-atlas.svg");};
 document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,scenes},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
 document.getElementById("btnClear").onclick=()=>{items=[];scenes[mode]=items;sel=null;render();scheduleSave();setStatus("Ryddet");};
+/* templates: ready-made scenes to start from */
+const TPL={
+  animal:{t:"Animal cell (full)",mode:"cell",items:[
+    {type:"cell",x:300,y:340,s:2.1,label:"Animal cell",labColor:"#3f6b58"},
+    {type:"nucleus",x:305,y:335,s:1.15,label:"Nucleus"},
+    {type:"mito",x:640,y:180,s:0.95,label:"Mitochondrion"},
+    {type:"mito",x:600,y:520,s:0.8,label:""},
+    {type:"golgi",x:660,y:370,s:0.85,label:"Golgi"},
+    {type:"er",x:380,y:560,s:0.72,label:"Endopl. reticulum"},
+    {type:"ribo",x:440,y:640,s:1.1,label:"Ribosome"},
+    {type:"vac",x:310,y:610,s:0.62,label:"Vesicle"}
+  ]},
+  plant:{t:"Plant cell (full)",mode:"cell",items:[
+    {type:"cell",x:300,y:340,s:2.1,label:"Plant cell",labColor:"#3f6b58"},
+    {type:"nucleus",x:270,y:360,s:1.05,label:"Nucleus"},
+    {type:"chloro",x:640,y:190,s:0.95,label:"Chloroplast"},
+    {type:"chloro",x:620,y:540,s:0.8,label:""},
+    {type:"vac",x:430,y:300,s:1.5,label:"Vacuole"},
+    {type:"mito",x:660,y:370,s:0.75,label:"Mitochondrion"},
+    {type:"golgi",x:400,y:560,s:0.62,label:"Golgi"}
+  ]},
+  mito:{t:"Mitochondrion — detail",mode:"cell",items:[
+    {type:"mito",x:330,y:350,s:3.6,label:"Mitochondrion",labColor:"#3f6b58"},
+    {type:"dna",x:700,y:200,s:0.9,label:"mtDNA"}
+  ]},
+  chloro:{t:"Chloroplast — detail",mode:"cell",items:[
+    {type:"chloro",x:330,y:350,s:3.6,label:"Chloroplast",labColor:"#3f6b58"},
+    {type:"ribo",x:700,y:560,s:1.2,label:"Ribosome"}
+  ]},
+  dna:{t:"DNA double helix",mode:"cell",items:[
+    {type:"dna",x:300,y:340,s:2.6,label:"DNA",labColor:"#3f6b58"},
+    {type:"nucleus",x:720,y:400,s:0.9,label:"Nucleus"}
+  ]},
+  glycine:{t:"Glycine (amino acid)",mode:"molecule",items:[
+    {type:"drawn",mol:{a:[[0,0,"","C"],[-1.5,0.95,"H2N","N"],[1.4,0.75,"","C"],[2.1,1.95,"OH","O"],[2.6,-0.35,"O","O"]],b:[[0,1,1],[0,2,1],[2,3,1],[2,4,2]],f:"C2H5NO2"},x:380,y:350,s:36,label:"Glycine",o:1}
+  ]},
+  caffeine:{t:"Caffeine",mode:"molecule",items:[
+    {type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Koffein")),x:380,y:350,s:38,label:"Caffeine",o:1}
+  ]},
+  atp:{t:"ATP",mode:"molecule",items:[
+    {type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("ATP")),x:330,y:350,s:30,label:"ATP",o:1}
+  ]},
+  glucose:{t:"Glucose",mode:"molecule",items:[
+    {type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Glukose")),x:340,y:350,s:32,label:"Glucose",o:1}
+  ]}
+};
+function applyTemplate(k){
+  const t=TPL[k];if(!t)return;
+  mode=t.mode;
+  items=t.items.map(it=>{const c=JSON.parse(JSON.stringify(it));c.id=uid++;return c;});
+  scenes[mode]=items;sel=null;
+  [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
+  buildPalette();render();scheduleSave();
+  document.getElementById("selTpl").value="";
+  setStatus("Template: "+t.t);
+}
+(function(){
+  const sel=document.getElementById("selTpl");
+  const g1=document.createElement("optgroup");g1.label="Cell";
+  const g2=document.createElement("optgroup");g2.label="Molecule";
+  Object.keys(TPL).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=TPL[k].t;(TPL[k].mode==="cell"?g1:g2).appendChild(o);});
+  sel.appendChild(g1);sel.appendChild(g2);
+  sel.onchange=()=>{if(sel.value){applyTemplate(sel.value);}};
+  const lb=document.getElementById("btnLabels");
+  lb.onclick=()=>{showLabels=!showLabels;lb.setAttribute("aria-pressed",showLabels?"true":"false");lb.style.opacity=showLabels?"1":".55";render();};
+})();
 /* start scene */
 function seedMode(m){
   items=[];sel=null;
@@ -931,5 +1027,30 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 </script>
+
+<div id="bkBar" style="position:fixed;right:12px;bottom:12px;z-index:9999;display:flex;gap:8px;font:13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <button id="bkExport" title="Download a copy of your data" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Backup</button>
+  <button id="bkImport" title="Restore from a backup file" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Restore</button>
+  <input id="bkFile" type="file" accept="application/json,.json" style="display:none">
+</div>
+<script>
+(function(){
+  var K="bio-atlas:v1";
+  function dl(){var raw=localStorage.getItem(K);if(!raw){alert("Nothing saved yet.");return;}
+    var b=new Blob([raw],{type:"application/json"});var u=URL.createObjectURL(b);var a=document.createElement("a");
+    a.href=u;a.download="Bio Atlas backup "+new Date().toISOString().slice(0,10)+".json";a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);},1000);}
+  document.getElementById("bkExport").onclick=dl;
+  var f=document.getElementById("bkFile");
+  document.getElementById("bkImport").onclick=function(){f.value="";f.click();};
+  f.onchange=function(){var file=f.files[0];if(!file)return;var r=new FileReader();
+    r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=="object")throw 0;
+      if(!confirm("Replace all data in this app with the backup? This cannot be undone."))return;
+      localStorage.setItem(K,JSON.stringify(d));location.reload();}
+      catch(e){alert("That file is not a valid backup for this app.");}};
+    r.readAsText(file);};
+})();
+</script>
+
 </body>
 </html>

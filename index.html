@@ -18,7 +18,21 @@
   @media(min-width:640px){.cards{grid-template-columns:1fr 1fr}}
   a.card{display:block;padding:24px;background:#fff;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
   a.card:hover{transform:translateY(-2px);border-color:var(--accent)}
-  a.card img{width:56px;height:56px;border-radius:13px;display:block;margin-bottom:16px}
+  a.card{padding:0;overflow:hidden}
+  a.card .shot{display:block;aspect-ratio:16/10;background:#ece8e1;overflow:hidden;border-bottom:1px solid var(--line)}
+  a.card .shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  a.card .body{padding:20px 22px 22px;display:flex;gap:14px;align-items:flex-start}
+  a.card .body img{width:44px;height:44px;border-radius:11px;flex:0 0 44px}
+  a.card .body strong{display:block;font-size:17.5px;margin-bottom:3px}
+  a.card .body span{color:var(--muted);font-size:14px}
+  .install{margin-top:56px;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:14px}
+  .install h2{font-size:17px;margin:0 0 6px}
+  .install p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+  .install ol{margin:0;padding-left:20px;font-size:14.5px}
+  .install li{margin-bottom:5px}
+  .install .tabs2{display:flex;gap:8px;margin-bottom:14px}
+  .install .tabs2 button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 15px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+  .install .tabs2 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
   a.card strong{display:block;font-size:18px;margin-bottom:4px}
   a.card span{color:var(--muted);font-size:14.5px}
   .meta{margin-top:48px;font-size:13.5px;color:#95908a}
@@ -31,38 +45,67 @@
 
   <div class="cards">
     <a class="card" href="./bioatlas/">
-      <img src="./bioatlas/icon-192.png" alt="">
-      <strong>Bio Atlas</strong>
-      <span>Draw cells and organelles, or look up 61 biomolecules as skeletal formulas.</span>
+      <span class="shot"><img src="./bioatlas/thumb.png" alt="" loading="lazy"></span>
+      <span class="body"><img src="./bioatlas/icon-192.png" alt=""><span><strong>Bio Atlas</strong><span>Draw cells and organelles, or look up 61 biomolecules as skeletal formulas.</span></span></span>
     </a>
     <a class="card" href="./shortreel/">
-      <img src="./shortreel/icon-192.png" alt="">
-      <strong>Short Reel</strong>
-      <span>Turn text clips into a 9:16 video.</span>
+      <span class="shot"><img src="./shortreel/thumb.png" alt="" loading="lazy"></span>
+      <span class="body"><img src="./shortreel/icon-192.png" alt=""><span><strong>Short Reel</strong><span>Turn text clips into a 9:16 video.</span></span></span>
     </a>
     <a class="card" href="./receipt-mileage/">
-      <img src="./receipt-mileage/icon-192.png" alt="">
-      <strong>Receipts &amp; Mileage</strong>
-      <span>Snap receipts, log trips, export everything as CSV for your books.</span>
+      <span class="shot"><img src="./receipt-mileage/thumb.png" alt="" loading="lazy"></span>
+      <span class="body"><img src="./receipt-mileage/icon-192.png" alt=""><span><strong>Receipts &amp; Mileage</strong><span>Snap receipts, log trips, export everything as CSV for your books.</span></span></span>
     </a>
     <a class="card" href="./recovery-coach/">
-      <img src="./recovery-coach/icon-192.png" alt="">
-      <strong>Postpartum &amp; C-section Coach</strong>
-      <span>Daily check-in and safe exercise progression after birth or a C-section.</span>
+      <span class="shot"><img src="./recovery-coach/thumb.png" alt="" loading="lazy"></span>
+      <span class="body"><img src="./recovery-coach/icon-192.png" alt=""><span><strong>Postpartum &amp; C-section Coach</strong><span>Daily check-in and safe exercise progression after birth or a C-section.</span></span></span>
     </a>
     <a class="card" href="./perimenopause-tracker/">
-      <img src="./perimenopause-tracker/icon-192.png" alt="">
-      <strong>Perimenopause Log</strong>
-      <span>Track hot flashes, sleep and mood, with a summary for your doctor.</span>
+      <span class="shot"><img src="./perimenopause-tracker/thumb.png" alt="" loading="lazy"></span>
+      <span class="body"><img src="./perimenopause-tracker/icon-192.png" alt=""><span><strong>Perimenopause Log</strong><span>Track hot flashes, sleep and mood, with a summary for your doctor.</span></span></span>
     </a>
     <a class="card" href="./senior-dog-care/">
-      <img src="./senior-dog-care/icon-192.png" alt="">
-      <strong>Senior Dog Care</strong>
-      <span>Medication, vet visits, mobility and weight for the older dog.</span>
+      <span class="shot"><img src="./senior-dog-care/thumb.png" alt="" loading="lazy"></span>
+      <span class="body"><img src="./senior-dog-care/icon-192.png" alt=""><span><strong>Senior Dog Care</strong><span>Medication, vet visits, mobility and weight for the older dog.</span></span></span>
     </a>
   </div>
 
-  <p class="meta">Add any app to your home screen from your browser menu to use it offline. <a href="./privacy.html" style="color:inherit">Privacy</a></p>
+  <section class="install">
+    <h2>Add to your home screen</h2>
+    <p>Once added, the app opens like any other app and works without a connection.</p>
+    <div class="tabs2">
+      <button id="tabIos" aria-pressed="true">iPhone &amp; iPad</button>
+      <button id="tabAnd" aria-pressed="false">Android</button>
+    </div>
+    <div id="iosSteps">
+      <ol>
+        <li>Open the app in <b>Safari</b> (not from a link inside another app).</li>
+        <li>Tap the <b>Share</b> button — the square with an arrow.</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      </ol>
+    </div>
+    <div id="andSteps" hidden>
+      <ol>
+        <li>Open the app in <b>Chrome</b>.</li>
+        <li>Tap the <b>⋮</b> menu in the top right.</li>
+        <li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then confirm.</li>
+      </ol>
+    </div>
+  </section>
+
+  <p class="meta">Your data stays on your device — use <b>Backup</b> inside each app to keep a copy. <a href="./privacy.html" style="color:inherit">Privacy</a></p>
 </div>
+<script>
+(function(){
+  var a=document.getElementById("tabIos"),b=document.getElementById("tabAnd");
+  var ia=document.getElementById("iosSteps"),ib=document.getElementById("andSteps");
+  function pick(ios){a.setAttribute("aria-pressed",ios?"true":"false");b.setAttribute("aria-pressed",ios?"false":"true");
+    ia.hidden=!ios;ib.hidden=ios;}
+  a.onclick=function(){pick(true)};b.onclick=function(){pick(false)};
+  if(/Android/i.test(navigator.userAgent))pick(false);
+  var dp=null;
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;});
+})();
+</script>
 </body>
 </html>
