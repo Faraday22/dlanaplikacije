@@ -1,5 +1,5 @@
 /* Service worker: caches the app shell so the app opens without a network. */
-const CACHE = "senior-dog-care-v2";
+const CACHE = "senior-dog-care-v1";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
