@@ -76,7 +76,10 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
  #stage{height:100%;width:100%;border-radius:0;box-shadow:none}
  #panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:56%;border-left:0;border-top:1px solid var(--rool-border,#e5e5e3);z-index:5;display:none;border-radius:12px 12px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16)}
  #panel.open{display:block}
- #panel::before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:var(--rool-border,#d5d5d3);margin:0 auto 6px}
+ #panel{padding-top:0;transition:height .12s ease}
+ #panel::before{display:none}
+ #panel .phandle{height:22px;margin:0 -10px 6px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:ns-resize}
+ #panel .phandle i{display:block;width:38px;height:4px;border-radius:2px;background:var(--rool-border,#d5d5d3)}
  #palette select{font-size:9px;padding:3px 2px}
  #palette select option{font-size:12px}
  #panel .pclose{display:block;width:100%;margin:0 0 8px;padding:6px;border-radius:8px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#f7f7f5);color:inherit;font-family:inherit;font-size:12px;font-weight:600}
@@ -2085,5 +2088,40 @@ navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
 </script>
 
+
+<script>
+/* adjustable bottom sheet: drag the handle to snap between 10 height levels (20% .. 56% of the screen) */
+(function(){
+  const panel=document.getElementById("panel");if(!panel)return;
+  const LEVELS=10,MINF=0.20,MAXF=0.56;
+  function ensureHandle(){if(innerWidth<760&&!panel.querySelector(".phandle")){const h=document.createElement("div");h.className="phandle";h.innerHTML="<i></i>";panel.prepend(h);}}
+  new MutationObserver(ensureHandle).observe(panel,{childList:true});
+  ensureHandle();
+  let drag=null;
+  panel.addEventListener("pointerdown",e=>{
+    if(innerWidth>=760)return;
+    const h=panel.querySelector(".phandle");
+    if(!h||!h.contains(e.target))return;
+    e.preventDefault();
+    const r=panel.getBoundingClientRect();
+    drag={pid:e.pointerId,y:e.clientY,h:r.height,hEl:h};
+    try{h.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  panel.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==drag.pid)return;
+    e.preventDefault();
+    const vh=innerHeight,min=MINF*vh,max=MAXF*vh;
+    const raw=drag.h+(drag.y-e.clientY);
+    const idx=Math.round((Math.min(max,Math.max(min,raw))-min)/(max-min)*(LEVELS-1));
+    const snapped=min+idx/(LEVELS-1)*(max-min);
+    panel.style.height=snapped+"px";
+    panel.dataset.level=String(idx+1);
+    panel.style.transition="none";
+  });
+  const end=e=>{if(!drag)return;drag=null;panel.style.transition="";};
+  panel.addEventListener("pointerup",end);
+  panel.addEventListener("pointercancel",end);
+})();
+</script>
 </body>
 </html>
