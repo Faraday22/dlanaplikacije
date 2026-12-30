@@ -35,6 +35,7 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
 #panel label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--rool-muted-foreground,#8a8a8e);margin:10px 0 4px}
 #panel input[type=text],#panel select{width:100%;padding:6px;border-radius:7px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#fff);color:inherit;font-family:inherit;font-size:12px}
 #panel input[type=range]{width:100%}
+#panel .pclose{display:none}
 .swatches{display:flex;gap:5px;flex-wrap:wrap}
 .sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);cursor:pointer}
 .hint{font-size:11px;color:var(--rool-muted-foreground,#8a8a8e);line-height:1.45;margin-top:14px}
@@ -51,17 +52,37 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
 .molmeta{font-size:10.5px;color:var(--rool-muted-foreground,#8a8a8e);margin:0 0 6px}
 .molhead p{font-size:11.5px;line-height:1.45;margin:0;opacity:.85}
 @media (max-width:760px){
- #palette.mols{display:block;width:auto;max-height:34vh;overflow:auto;padding:6px}
- #palette.mols .molitem{flex-direction:row;min-width:0;text-align:left;padding:4px 6px}
+ html,body{height:100dvh}
+ header{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:5px;padding:5px 7px;scrollbar-width:none}
+ header::-webkit-scrollbar{display:none}
+ header>*{flex:none}
+ h1{font-size:12.5px;margin-right:2px}
+ .btn{padding:5px 8px;font-size:11.5px;white-space:nowrap}
+ .seg button{padding:4px 9px;font-size:11.5px}
+ main{flex-direction:row;position:relative}
+ #palette{width:76px;border-right:1px solid var(--rool-border,#e5e5e3);border-bottom:0;display:block;overflow-y:auto;overflow-x:hidden;padding:4px 3px}
+ #palette h2{display:block;font-size:8.5px;margin:7px 1px 4px;letter-spacing:.06em}
+ .pitem{flex-direction:column;gap:2px;font-size:8.5px;min-width:0;text-align:center;padding:4px 2px}
+ .pitem svg{width:30px;height:30px}
+ #palette.mols{width:114px;padding:5px 3px}
+ #palette.mols .molitem{flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center;padding:6px 2px}
+ #palette.mols .molitem span{font-size:9.5px}
+ #palette.mols .molitem svg{width:46px;height:46px}
+ #palette.mols .molhead,.psearch,.btn{font-size:11px}
  #palette.mols .prow{display:none}
-}
-@media (max-width:760px){
- main{flex-direction:column}
- #palette{width:auto;border-right:0;border-bottom:1px solid var(--rool-border,#e5e5e3);display:flex;gap:4px;overflow-x:auto;padding:6px}
- #palette h2{display:none}
- .pitem{flex-direction:column;gap:2px;font-size:9.5px;min-width:62px;text-align:center;padding:4px}
- #panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:46%;border-left:0;border-top:1px solid var(--rool-border,#e5e5e3);z-index:5;display:none;border-radius:12px 12px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16)}
+ #palette.mols .psearch{padding:5px 7px;font-size:11px}
+ #palette.mols .molhead b{font-size:11.5px}
+ #stageWrap{padding:0;align-items:center;background:var(--rool-card,#fff)}
+ #stage{height:100%;width:100%;border-radius:0;box-shadow:none}
+ #panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:56%;border-left:0;border-top:1px solid var(--rool-border,#e5e5e3);z-index:5;display:none;border-radius:12px 12px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.16)}
  #panel.open{display:block}
+ #panel{padding-top:0;transition:height .12s ease}
+ #panel::before{display:none}
+ #panel .phandle{height:22px;margin:0 -10px 6px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:ns-resize}
+ #panel .phandle i{display:block;width:38px;height:4px;border-radius:2px;background:var(--rool-border,#d5d5d3)}
+ #palette select{font-size:9px;padding:3px 2px}
+ #palette select option{font-size:12px}
+ #panel .pclose{display:block;width:100%;margin:0 0 8px;padding:6px;border-radius:8px;border:1px solid var(--rool-border,#e5e5e3);background:var(--rool-background,#f7f7f5);color:inherit;font-family:inherit;font-size:12px;font-weight:600}
 }
 </style>
 </head>
@@ -73,10 +94,22 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
     <button data-mode="molecule" aria-pressed="false">Molecule</button>
   </div>
   <span style="flex:1"></span>
+  <select class="btn" id="selTpl" title="Start from a template"><option value="">Templates…</option></select>
+  <button class="btn" id="btnLabels" aria-pressed="true">Labels</button>
+  <button class="btn" id="btnQuiz" aria-pressed="false">Quiz</button>
+  <button class="btn" id="btnGrid" aria-pressed="false">Grid</button>
+  <button class="btn" id="btnBondLen" aria-pressed="false" title="Show the length of every bond in picometres">Bond lengths shown</button>
+  <button class="btn" id="btnBondAng" aria-pressed="false" title="Show the bond angles in degrees">Bond angles shown</button>
+  <button class="btn" id="btnZoomOut" aria-label="Zoom out">−</button>
+  <button class="btn" id="btnZoomIn" aria-label="Zoom in">+</button>
+  <button class="btn" id="btnFit">Fit</button>
+  <button class="btn" id="btnErase" aria-pressed="false" title="Erase: click an item, atom or bond to remove it">Erase</button>
+  <button class="btn" id="btnUndo" title="Undo the last change">↶ Undo</button>
   <button class="btn" id="btnClear">Clear</button>
   <button class="btn" id="btnSave">Save</button>
   <button class="btn" id="btnPng">PNG</button>
   <button class="btn" id="btnSvg">SVG</button>
+  <button class="btn" id="btnExport">Export…</button>
 </header>
 <main>
   <nav id="palette"></nav>
@@ -90,8 +123,47 @@ const NS="http://www.w3.org/2000/svg";
 const stage=document.getElementById("stage");
 const palette=document.getElementById("palette");
 const panel=document.getElementById("panel");
-let mode="cell", items=[], sel=null, uid=1;
+let mode="cell", items=[], sel=null, uid=1, showLabels=true;
+/* annotations, quiz, grid and zoom */
+let gridOn=false, quizOn=false, quizReveal=new Set();
+let showBondLen=false, showBondAng=false;
+let vb={x:0,y:0,w:1000,h:700};
+function applyView(){stage.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);}
+function zoomAt(f,cx,cy){
+  const nw=vb.w*f;
+  if(nw<120||nw>4000)return;
+  vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.w*=f;vb.h*=f;applyView();
+}
+const ANNO={note:"Note",arrow:"Reaction arrow",frame:"Frame",rxn:"Equilibrium"};
+function isAnno(it){return it.type==="note"||it.type==="arrow"||it.type==="frame";}
+function arrowNotePos(it){
+  const a=(it.ang||0)*Math.PI/180,L=it.len||140;
+  const x2=it.x+L*Math.cos(a),y2=it.y+L*Math.sin(a);
+  const ux=Math.sin(a),uy=-Math.cos(a); /* "above" the arrow: up for a horizontal arrow */
+  const d=it.noteD==null?(it.s||17)*1.9+8:it.noteD;
+  return{x:(it.x+x2)/2+ux*d,y:(it.y+y2)/2+uy*d,a,L,x2,y2,ux,uy};
+}
+function annoBox(it){
+  if(it.type==="note"){const txt=it.text||"";const w=Math.max(60,txt.length*(it.s||22)*0.55)+16,h=(it.s||22)*1.45+8;return{x:it.x-w/2,y:it.y-h/2,w,h};}
+  if(it.type==="arrow"){
+    const q=arrowNotePos(it);
+    let x0=Math.min(it.x,q.x2)-10,y0=Math.min(it.y,q.y2)-10,x1=Math.max(it.x,q.x2)+10,y1=Math.max(it.y,q.y2)+10;
+    if(it.note){const w=Math.max(50,(it.note.length*(it.s||16)*0.56)*0.8)+10;x0=Math.min(x0,q.x-w/2);x1=Math.max(x1,q.x+w/2);y0=Math.min(y0,q.y-(it.s||16)*0.9);y1=Math.max(y1,q.y+(it.s||16)*0.9);}
+    return{x:x0,y:y0,w:x1-x0,h:y1-y0};
+  }
+  return{x:it.x-it.w/2,y:it.y-it.h/2,w:it.w,h:it.h};
+}
+function addAnnot(kind){
+  const p=freeSpot(kind==="frame"?300:200,kind==="frame"?220:110);
+  const it=kind==="note"?{id:uid++,type:"note",x:Math.round(p.x),y:Math.round(p.y),text:"Label text",s:22,label:"",labColor:"#3a3a44",o:1}
+    :(kind==="arrow"||kind==="rxn")?{id:uid++,type:"arrow",kind:kind==="rxn"?"eq":"fwd",x:Math.round(p.x),y:Math.round(p.y),len:150,ang:0,note:"",label:"",labColor:"#3a3a44",o:1}
+    :{id:uid++,type:"frame",x:Math.round(p.x),y:Math.round(p.y),w:280,h:180,label:"",labColor:"#2383e2",o:1};
+  items.push(it);sel=it.id;render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
 const scenes={cell:[],molecule:[]};
+/* one shared canvas: a cell (or organelle) and the molecules / reactions drawn on it stay on the same page when the palette switches between Cell and Molecule */
+function keepScene(){scenes.cell=items;scenes.molecule=items;}
 
 /* ---------- storage: localStorage, with in-memory fallback ---------- */
 const Store=(()=>{
@@ -385,7 +457,468 @@ const PR={
  }}
 };
 
+
+/* ---------- cell types: animal tissues, plant tissues, fungi and prokaryotes ---------- */
+function _nuc(x,y,r,c){return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c||"#a58bc9"}" opacity=".45"/><circle cx="${x}" cy="${y}" r="${(r*0.38).toFixed(1)}" fill="#7a5ba6" opacity=".8"/>`;}
+function _rod(x,y,w,h,fill,stroke,rx){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx==null?h/2:rx}" fill="${fill}" stroke="${stroke}" stroke-width="3"/>`;}
+PR.epi={label:"Epithelial (animal)",draw:()=>{
+  let g=`<rect x="-56" y="30" width="112" height="7" rx="3" fill="#d9c3a5" stroke="#b39a78" stroke-width="1.6"/>`;
+  const xs=[-54,-36,-18,0,18,36,54];
+  xs.forEach((x,i)=>{const h=[36,46,32,44,38,48][i%6],w=16;
+    g+=`<path d="M${x-w/2} 30 L${x-w/2} ${30-h} Q${x} ${30-h-5} ${x+w/2} ${30-h-2} L${x+w/2} 30 Z" fill="#fdf1ef" stroke="#cf8e86" stroke-width="2.4"/>`;
+    g+=_nuc(x,30-h*0.55,3.4,"#c98ab3");
+    g+=`<path d="M${x-w/2} ${30-h-5} q${w/2} -3 ${w} 3" fill="none" stroke="#e4a79e" stroke-width="2.2"/>`;
+  });
+  return g;
+}};
+PR.conn={label:"Connective tissue (animal)",draw:()=>{
+  let g=`<path d="M-56 -20 C-30 -40 10 -34 54 -26 M-54 8 C-18 -8 16 4 56 -4 M-52 30 C-12 42 18 26 52 36" fill="none" stroke="#e0b98f" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
+  g+=`<path d="M-48 18 C-10 6 22 20 50 12" fill="none" stroke="#c9a1d8" stroke-width="2.6" opacity=".8"/>`;
+  const cells=[[-30,-10,0],[4,2,10],[30,-14,-14],[18,22,20],[-14,26,8]];
+  cells.forEach(([x,y,rot])=>{g+=`<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M-17 0 C-12 -11 8 -11 16 -2 C20 6 4 11 -8 9 C-15 8 -17 4 -17 0Z" fill="#fbf2ea" stroke="#c79a74" stroke-width="2.2"/>${_nuc(0,0,4,"#b389b8")}</g>`;});
+  return g;
+}};
+PR.muscle={label:"Muscle fibres (animal)",draw:()=>{
+  let g=`<rect x="-56" y="-34" width="112" height="68" rx="6" fill="#fbe6e3" stroke="#c86a63" stroke-width="2.6"/>`;
+  for(let i=-42;i<=42;i+=14){g+=`<path d="M-54 ${i} L54 ${i}" stroke="#d98c84" stroke-width="3" opacity=".75"/>`;}
+  for(let y=-34;y<=34;y+=11){g+=`<path d="M-54 ${y} L54 ${y}" stroke="#efc4bf" stroke-width="1" opacity=".7"/>`;}
+  for(let y=-26;y<=26;y+=17){g+=`<ellipse cx="0" cy="${y}" rx="11" ry="3.4" fill="#9b5f8e" opacity=".55"/>`;}
+  g+=`<path d="M-54 -34 L54 -34" stroke="#f8b8b0" stroke-width="2" opacity=".6"/>`;
+  return g;
+}};
+PR.nervous={label:"Neuron (nervous tissue)",draw:()=>{
+  let g=`<g stroke="#e0b98f" stroke-width="1" opacity=".5">${[]}</g>`;
+  g+=`<g fill="none" stroke="#7f9bc4" stroke-width="2.6" stroke-linecap="round">`
+   +`<path d="M-8 -6 C-22 -16 -30 -20 -40 -26"/><path d="M-10 -4 C-24 -2 -34 -4 -46 -4"/><path d="M-8 4 C-20 10 -30 12 -40 20"/><path d="M-6 8 C-14 20 -22 24 -28 34"/>`
+   +`<path d="M-40 -26 l-8 -4 M-46 -4 l-9 1 M-40 20 l-8 6 M-28 34 l-5 8"/></g>`;
+  g+=`<path d="M0 0 C10 -14 22 -10 26 0 C22 12 10 14 0 0Z" fill="#eef2fa" stroke="#5f7fae" stroke-width="2.4"/>`;
+  g+=`<circle cx="8" cy="0" r="4.4" fill="#8d6bb8" opacity=".8"/>`;
+  g+=`<path d="M24 0 L66 0" stroke="#5f7fae" stroke-width="3" stroke-linecap="round"/>`;
+  for(let i=0;i<4;i++){const x=32+i*9;g+=`<rect x="${x}" y="-5" width="6" height="10" rx="3" fill="#cfe0f2" stroke="#7f9bc4" stroke-width="1.4"/>`;}
+  g+=`<path d="M60 0 l8 -5 M60 0 l8 5 M60 0 l10 0" stroke="#5f7fae" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  return g;
+}};
+PR.dermal={label:"Dermal tissue (plant)",draw:()=>{
+  let g=`<path d="M-56 -30 L56 -30" stroke="#9cc39a" stroke-width="6" stroke-linecap="round"/>`; /* cuticle */
+  const cells=[[-38,-8],[-12,-8],[14,-8],[40,-8],[-38,18],[-12,18],[14,18],[40,18]];
+  cells.forEach(([x,y])=>{g+=`<path d="M${x-12} ${y-11} q6 -3 12 0 q6 3 12 0 l0 22 q-6 3 -12 0 q-6 -3 -12 0 Z" fill="#f2f8ec" stroke="#7fa87f" stroke-width="2.2"/>`;});
+  /* stoma: two guard cells */
+  g+=`<g transform="translate(1 18)"><path d="M-10 0 C-10 -12 -2 -14 0 -14 C2 -14 10 -12 10 0 C10 12 2 14 0 14 C-2 14 -10 12 -10 0Z" fill="#e2f0dc" stroke="#5f8f76" stroke-width="2.2"/><ellipse rx="3" ry="10" fill="#cfe0ea" stroke="#5f8f76" stroke-width="1.4"/><circle cx="-5" cy="0" r="2.2" fill="#9d7fb8"/><circle cx="5" cy="0" r="2.2" fill="#9d7fb8"/></g>`;
+  return g;
+}};
+PR.meristem={label:"Meristematic (plant)",draw:()=>{
+  let g="";
+  const cells=[[-38,-30],[-12,-30],[14,-30],[-38,-4],[-12,-4],[14,-4],[-38,22],[-12,22],[14,22],[40,-18],[40,8]];
+  cells.forEach(([x,y],i)=>{g+=`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="3" fill="#f6fbf1" stroke="#7aa87a" stroke-width="2"/>`;
+    g+=`<rect x="${x-6}" y="${y-8}" width="12" height="16" rx="2" fill="#ffffff" opacity=".55"/>`;});
+  g+=`<path d="M-56 6 L56 6" stroke="#c6dcc2" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+  return g;
+}};
+PR.ground={label:"Ground tissue (plant)",draw:()=>{
+  let g="";
+  const p=[[-34,-22,15],[-6,-26,13],[22,-20,16],[-30,8,14],[0,4,13],[28,6,15],[-14,32,14],[16,30,12]];
+  p.forEach(([x,y,r])=>{g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#f3f9ee" stroke="#7fa87f" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="${(r*0.72).toFixed(1)}" fill="#e6f1e0" opacity=".7"/>`;});
+  return g;
+}};
+PR.vascular={label:"Vascular tissue (plant)",draw:()=>{
+  let g=`<rect x="-50" y="-40" width="62" height="80" rx="8" fill="#f7f2e6" stroke="#b99a6b" stroke-width="2.8"/>`;
+  g+=`<rect x="-42" y="-32" width="46" height="64" rx="5" fill="none" stroke="#d6c09b" stroke-width="1.4"/>`;
+  for(let y=-26;y<32;y+=9){g+=`<path d="M-42 ${y} q23 6 46 0" fill="none" stroke="#b99a6b" stroke-width="2" opacity=".8"/>`;}
+  /* phloem: sieve plates + companion cells */
+  g+=`<rect x="20" y="-40" width="30" height="80" rx="7" fill="#eef7ea" stroke="#6f9f74" stroke-width="2.6"/>`;
+  for(let y=-24;y<=24;y+=16){g+=`<path d="M22 ${y} L48 ${y}" stroke="#6f9f74" stroke-width="2.2"/><circle cx="29" cy="${y}" r="2" fill="#6f9f74"/><circle cx="40" cy="${y}" r="2" fill="#6f9f74"/>`;}
+  g+=`<path d="M35 -8 L35 8" stroke="#2f8f7a" stroke-width="2.4" stroke-dasharray="3 2"/>`;
+  return g;
+}};
+PR.hyphae={label:"Fungal hyphae",draw:()=>{
+  let g=`<g fill="none" stroke="#c8a878" stroke-width="6" stroke-linecap="round">`
+   +`<path d="M-56 20 C-34 20 -30 4 -10 4 C10 4 14 22 34 22 C48 22 50 12 56 12"/>`
+   +`<path d="M-10 4 C-6 -10 6 -16 18 -14 C30 -12 34 -22 46 -26"/>`
+   +`<path d="M34 22 C36 34 46 36 54 38"/></g>`;
+  g+=`<g fill="none" stroke="#a8875a" stroke-width="2" opacity=".85">`
+   +`<path d="M-30 20 L-30 10"/><path d="M0 9 L0 19" transform="rotate(0 0 14)"/><path d="M22 18 L22 30"/></g>`;
+  [[-36,16],[-14,4],[8,3],[30,20],[42,-22],[-2,-8]].forEach(([x,y])=>{g+=`<circle cx="${x}" cy="${y}" r="2.6" fill="#8d6bb8" opacity=".7"/>`;});
+  return g;
+}};
+PR.prosen={label:"Prosenchyma (fungi)",draw:()=>{
+  let g=`<g fill="none" stroke="#c8a878" stroke-width="5" stroke-linecap="round" opacity=".95">`;
+  for(let i=-3;i<=3;i++){g+=`<path d="M-52 ${i*13} C-20 ${i*13-10} 16 ${i*13+11} 52 ${i*13-4}"/>`;}
+  g+=`</g><g fill="none" stroke="#a8875a" stroke-width="1.6" opacity=".8">`;
+  for(let i=0;i<7;i++){g+=`<path d="M${-44+i*14} -30 L${-44+i*14} 30"/>`;}
+  g+=`</g>`;
+  [[-20,-8],[16,10],[34,-6]].forEach(([x,y])=>{g+=`<circle cx="${x}" cy="${y}" r="2.4" fill="#8d6bb8" opacity=".7"/>`;});
+  return g;
+}};
+PR.pseudo={label:"Pseudoparenchyma (fungi)",draw:()=>{
+  let g="";
+  const cells=[[-30,-20],[-8,-24],[14,-20],[-38,2],[-14,0],[10,2],[32,-2],[-26,24],[-2,24],[22,24]];
+  cells.forEach(([x,y])=>{g+=`<path d="M${x-12} ${y-11} q12 -4 24 0 l0 22 q-12 4 -24 0 Z" fill="#f5f0e4" stroke="#b99a6b" stroke-width="2.2"/>`;});
+  return g;
+}};
+PR.archaea={label:"Archaea",draw:()=>{
+  let g=`<rect x="-48" y="-26" width="88" height="52" rx="14" fill="#efe8f8" stroke="#8f6fbf" stroke-width="3"/>`;
+  g+=`<rect x="-42" y="-20" width="76" height="40" rx="10" fill="none" stroke="#b79fdc" stroke-width="1.4" stroke-dasharray="5 3"/>`; /* ether-linked monolayer */
+  g+=`<path d="M-26 -2 C-14 -14 8 -14 14 -2 C20 8 2 14 -8 10 C-16 7 -12 16 4 14" fill="none" stroke="#8f6fbf" stroke-width="3" stroke-linecap="round"/>`; /* nucleoid */
+  g+=`<g stroke="#8f6fbf" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M40 0 C52 -8 50 -18 60 -20"/><path d="M40 10 C54 14 52 24 64 26"/></g>`;
+  for(let i=-34;i<=30;i+=16){g+=`<circle cx="${i}" cy="-33" r="2.6" fill="#a78bd0"/>`;} /* S-layer */
+  g+=`<text x="-10" y="4" font-size="6" fill="#6f539c" font-family="system-ui,sans-serif" text-anchor="middle">nucleoid</text>`;
+  return g;
+}};
+PR.bacteria={label:"Bacteria",draw:()=>`<g>${PR.bact.draw()}</g>`};
+/* bacterial shapes */
+function _coccus(x,y,r,fill){return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill||"#dfeed4"}" stroke="#8fb64f" stroke-width="2.6"/>`;}
+PR.cocci={label:"Cocci (single)",draw:()=>`${_coccus(0,0,26)}${_coccus(-4,-4,12,"#eef6e6")}`};
+PR.diplococci={label:"Diplococci",draw:()=>`${_coccus(-19,0,20)}${_coccus(19,0,20)}<path d="M-14 -16 q4 -6 8 0" fill="none" stroke="#8fb64f" stroke-width="2"/>`};
+PR.streptococci={label:"Streptococci (chain)",draw:()=>{
+  let g="";const n=7;
+  for(let i=0;i<n;i++){const x=-48+i*16,y=(i%2?-6:6);g+=_coccus(x,y,11);}
+  return g;
+}};
+PR.staph={label:"Staphylococci (cluster)",draw:()=>{
+  let g="";const p=[[-24,-18],[-2,-22],[20,-14],[-30,4],[-8,0],[16,4],[36,8],[-18,24],[6,24],[28,26]];
+  p.forEach(([x,y])=>g+=_coccus(x,y,12));return g;
+}};
+PR.bacilli={label:"Bacilli (rods)",draw:()=>{
+  let g="";
+  for(let i=0;i<4;i++){const a=i*26-42;g+=`<g transform="translate(${a} ${i%2?10:-10}) rotate(${i%2?12:-10})">${_rod(-15,-8,30,16,"#dfeed4","#8fb64f",8)}</g>`;}
+  return g;
+}};
+PR.vibrio={label:"Vibrio (comma)",draw:()=>{
+  const g=`<path d="M-40 -22 C-20 -34 10 -26 16 0 C20 18 0 34 -20 26 C-32 20 -26 6 -12 10 C0 14 4 4 -4 -4 C-12 -12 -28 -14 -40 -22Z" fill="#dfeed4" stroke="#8fb64f" stroke-width="3"/>`;
+  return g+`<path d="M18 -6 C30 -16 36 -4 48 -10" fill="none" stroke="#8fb64f" stroke-width="2.6" stroke-linecap="round"/>`;
+}};
+PR.spirilla={label:"Spirilla (spiral)",draw:()=>{
+  let g=`<path d="M-52 0 C-42 -26 -26 26 -14 0 C-2 -26 14 26 26 0 C38 -26 48 16 54 -6" fill="none" stroke="#8fb64f" stroke-width="12" stroke-linecap="round"/>`;
+  g+=`<path d="M-52 0 C-42 -26 -26 26 -14 0 C-2 -26 14 26 26 0 C38 -26 48 16 54 -6" fill="none" stroke="#dfeed4" stroke-width="6.6" stroke-linecap="round"/>`;
+  return g;
+}};
+PR.spiro={label:"Spirochete",draw:()=>{
+  let g=`<path d="M-54 8 C-48 -14 -40 22 -32 2 C-24 -18 -16 20 -8 0 C0 -20 8 18 16 -2 C24 -20 32 16 40 -2 C46 -16 52 4 56 0" fill="none" stroke="#8fb64f" stroke-width="7" stroke-linecap="round"/>`;
+  g+=`<path d="M-54 8 C-48 -14 -40 22 -32 2 C-24 -18 -16 20 -8 0 C0 -20 8 18 16 -2 C24 -20 32 16 40 -2 C46 -16 52 4 56 0" fill="none" stroke="#dfeed4" stroke-width="3" stroke-linecap="round" opacity=".9"/>`;
+  return g;
+}};
+PR.filament={label:"Filamentous (chain of rods)",draw:()=>{
+  let g=`<path d="M-54 -8 C-40 -22 -20 -14 0 -10 C20 -6 38 -16 54 -8" fill="none" stroke="#8fb64f" stroke-width="18" stroke-linecap="round"/>`;
+  g+=`<path d="M-54 -8 C-40 -22 -20 -14 0 -10 C20 -6 38 -16 54 -8" fill="none" stroke="#dfeed4" stroke-width="12" stroke-linecap="round"/>`;
+  for(let i=0;i<5;i++){const x=-44+i*22;g+=`<path d="M${x} -22 L${x} 0" stroke="#c2dca6" stroke-width="1.6"/>`;}
+  return g;
+}};
+
+
+/* ---------- structural biology figures: helix, sheet and famous enzymes ---------- */
+function enzHelix(x,y,len,ang,col){
+  const pts=[];const turns=Math.max(2,Math.round(len/9));
+  for(let i=0;i<=turns*6;i++){const t=i/(turns*6);pts.push([(t*len).toFixed(1),(Math.sin(t*Math.PI*2*turns)*5.2).toFixed(1)]);}
+  return `<path transform="translate(${x} ${y}) rotate(${ang})" d="M${pts.map(q=>q.join(" ")).join(" L")}" fill="none" stroke="${col||"#3a6ea5"}" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+function enzSheet(x,y,len,ang,col){
+  const w=9,h=13;
+  return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M0 ${-w} L${len-h} ${-w} L${len-h} ${-w-4} L${len} 0 L${len-h} ${w+4} L${len-h} ${w} L0 ${w} Z" fill="${col||"#c99a2e"}" opacity=".9"/></g>`;
+}
+function enzLobe(cx,cy,rx,ry,rot){
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${cx} ${cy})" fill="#e9eff8" stroke="#93aacb" stroke-width="3"/>`;
+}
+function enzSite(x,y,r,col){
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col||"#f6dcc8"}" stroke="#c98a5a" stroke-width="2.4" opacity=".95"/>`;
+}
+function enzymeArt(o){
+  const R=rnd(o.seed||7);let s="";
+  s+=enzLobe(o.lx||-16,o.ly||-4,o.rx||42,o.ry||34,o.rot||-18);
+  s+=enzLobe(o.rx2||22,o.ry2||6,o.rx3||36,o.ry3||30,(o.rot||-18)+24);
+  /* internal secondary structure, placed inside each lobe */
+  for(let i=0;i<(o.hel||4);i++){const a=R()*Math.PI*2,r=10+R()*20;s+=enzHelix(Math.cos(a)*r-14,Math.sin(a)*r*0.8-4,20+R()*14,R()*360-180,"#3a6ea5");}
+  for(let i=0;i<(o.she||2);i++){const a=R()*Math.PI*2,r=8+R()*18;s+=enzSheet(Math.cos(a)*r+22,Math.sin(a)*r*0.8+4,20+R()*10,R()*360-180,"#c99a2e");}
+  /* active-site cleft between the lobes */
+  s+=`<path d="M-4 -26 Q2 -2 -6 22" fill="none" stroke="#ffffff" stroke-width="7" opacity=".85"/>`;
+  s+=enzSite(o.sx||4,o.sy||0,o.sr||13,o.scol);
+  if(o.cofactor)o.cofactor.forEach(c=>{s+=`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]||5}" fill="${c[3]||"#5aa0c8"}" stroke="#2f6d92" stroke-width="1.6"/>`;});
+  if(o.substrate)s+=`<path d="M${o.substrate[0]} ${o.substrate[1]} q10 -10 22 -4 q6 6 -2 12 q-12 6 -20 -8" fill="#f3f0fb" stroke="#8a72c4" stroke-width="2.2"/>`;
+  return s;
+}
+Object.assign(PR,{
+  helix2:{label:"Alpha helix (ribbon)",draw:()=>{
+    let s="";for(let i=0;i<4;i++){const y=-30+i*20;s+=`<path d="M-26 ${y} C-8 ${y-14} 8 ${y+14} 26 ${y}" fill="none" stroke="#3a6ea5" stroke-width="9" stroke-linecap="round"/><path d="M-26 ${y+8} C-8 ${y-6} 8 ${y+22} 26 ${y+8}" fill="none" stroke="#6c98c9" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;}
+    return s;}},
+  sheet:{label:"Beta sheet (strands)",draw:()=>
+    enzSheet(-34,-20,66,0,"#c99a2e")+enzSheet(34,4,66,180,"#c99a2e")+`<path d="M-30 2 Q0 24 30 22" fill="none" stroke="#8a8a92" stroke-width="2.4" stroke-dasharray="4 4"/>`},
+  enzLysozyme:{label:"Lysozyme",draw:()=>enzymeArt({seed:3,hel:4,she:2,sx:2,sy:2,substrate:[6,-8],cofactor:[[26,-14,5,"#7fbf7f"]]})},
+  enzChymotrypsin:{label:"Chymotrypsin",draw:()=>enzymeArt({seed:11,hel:3,she:4,sx:0,sy:4,cofactor:[[-18,16,5,"#e08a2e"],[10,18,4,"#e08a2e"]]})},
+  enzCarboAnhydrase:{label:"Carbonic anhydrase",draw:()=>enzymeArt({seed:21,hel:5,she:1,sx:2,sy:0,cofactor:[[2,0,8,"#9aa0a6"]]})},
+  enzDH:{label:"Alcohol dehydrogenase",draw:()=>enzymeArt({seed:31,hel:5,she:3,sx:6,sy:2,cofactor:[[22,-16,5,"#c98a2e"],[30,-4,4,"#c98a2e"],[16,-22,4,"#c98a2e"]]})},
+  enzLDH:{label:"Lactate dehydrogenase",draw:()=>enzymeArt({seed:41,hel:4,she:3,sx:-2,sy:0,cofactor:[[24,-14,5,"#c98a2e"]]})},
+  enzATPsynthase:{label:"ATP synthase (F1)",draw:()=>{
+    let s=enzLobe(0,-8,38,32,-10);
+    for(let i=0;i<3;i++){const a=i*2.094;s+=`<path d="M0 -8 L${(Math.cos(a)*26).toFixed(1)} ${(-8+Math.sin(a)*22).toFixed(1)}" stroke="#6c98c9" stroke-width="7" stroke-linecap="round"/><circle cx="${(Math.cos(a)*30).toFixed(1)}" cy="${(-8+Math.sin(a)*26).toFixed(1)}" r="7" fill="#e9eff8" stroke="#93aacb" stroke-width="2.4"/>`;}
+    s+=`<rect x="-9" y="-8" width="18" height="42" rx="6" fill="#c9b3e6" stroke="#8a72c4" stroke-width="2.6"/>`;
+    return s;}},
+  enzPolymerase:{label:"DNA polymerase",draw:()=>
+    enzymeArt({seed:51,hel:4,she:2,sx:6,sy:2,substrate:[-4,10]})+`<path d="M-40 30 q20 -14 40 0 q20 14 40 0" fill="none" stroke="#4f9c5c" stroke-width="5" stroke-linecap="round"/><path d="M-40 40 q20 -14 40 0 q20 14 40 0" fill="none" stroke="#d9684a" stroke-width="5" stroke-linecap="round"/>`},
+  enzAmylase:{label:"α-Amylase",draw:()=>enzymeArt({seed:61,hel:4,she:3,sx:0,sy:2,cofactor:[[-14,-16,6,"#9aa0a6"]],substrate:[4,-6]})},
+  enzCatalase:{label:"Catalase",draw:()=>enzymeArt({seed:71,hel:5,she:1,sx:0,sy:0,sr:16,cofactor:[[0,0,9,"#e08a2e"],[26,-18,4,"#e08a2e"]]})},
+  enzPepsin:{label:"Pepsin (aspartic protease)",draw:()=>enzymeArt({seed:81,hel:3,she:4,sx:-2,sy:4,scol:"#d7e6cf",substrate:[-2,-4]})}
+});
+const ENZYME_ORDER=["helix2","sheet","enzLysozyme","enzChymotrypsin","enzCarboAnhydrase","enzDH","enzLDH","enzATPsynthase","enzPolymerase","enzAmylase","enzCatalase","enzPepsin"];
+/* ---------- functional groups and catalytic side chains ---------- */
+const GROUPS=[];
+(function(){
+  const g=(n,cat,a,b,f)=>GROUPS.push({n,cat,a,b,f});
+  const hex=(cx,cy,r,rot)=>{const a=[],b=[];for(let i=0;i<6;i++){const t=rot+i*Math.PI/3;a.push([+(cx+r*Math.cos(t)).toFixed(2),+(cy+r*Math.sin(t)).toFixed(2),"","C"]);}for(let i=0;i<6;i++)b.push([i,(i+1)%6,i%2?1:2]);return {a,b};};
+  /* --- common biochemistry functional groups --- */
+  g("–OH  hydroxyl","fg",[[0,0,"","C"],[0.87,0.5,"OH","O"]],[[0,1,1]],"OH");
+  g("–CH₃  methyl","fg",[[0,0,"","C"],[0.87,0.5,"","C"]],[[0,1,1]],"CH₃");
+  g("–NH₂  amino","fg",[[0,0,"","C"],[0.87,0.5,"NH₂","N"]],[[0,1,1]],"NH₂");
+  g("–C(=O)  carbonyl","fg",[[0,0,"","C"],[0.87,0.5,"","C"],[0.37,1.37,"O","O"]],[[0,1,1],[1,2,2]],"C=O");
+  g("–COOH  carboxyl","fg",[[0,0,"","C"],[0.87,0.5,"","C"],[0.37,1.37,"O","O"],[1.74,1.37,"OH","O"]],[[0,1,1],[1,2,2],[1,3,1]],"COOH");
+  g("–COO⁻  carboxylate","fg",[[0,0,"","C"],[0.87,0.5,"","C"],[0.37,1.37,"O","O"],[1.74,1.37,"O−","O"]],[[0,1,1],[1,2,2],[1,3,1]],"COO-");
+  g("–CHO  aldehyde","fg",[[0,0,"","C"],[0.87,0.5,"","C"],[0.37,1.37,"O","O"]],[[0,1,1],[1,2,2]],"CHO");
+  g("–C(=O)NH₂  amide","fg",[[0,0,"","C"],[0.87,0.5,"","C"],[0.37,1.37,"O","O"],[1.74,1.37,"NH₂","N"]],[[0,1,1],[1,2,2],[1,3,1]],"CONH2");
+  g("–O–  ether / ester link","fg",[[0,0,"","C"],[0.87,0.5,"O","O"],[1.74,0.0,"","C"]],[[0,1,1],[1,2,1]],"O");
+  g("–SH  sulfhydryl","fg",[[0,0,"","C"],[0.87,0.5,"SH","S"]],[[0,1,1]],"SH");
+  g("–S–S–  disulfide","fg",[[0,0,"","C"],[0.87,0.5,"S","S"],[1.74,0.0,"S","S"],[2.61,0.5,"","C"]],[[0,1,1],[1,2,1],[2,3,1]],"S-S");
+  g("–OPO₃²⁻  phosphate","fg",[[0,0,"","C"],[0.87,0.5,"O","O"],[1.74,0.0,"P","P"],[2.61,0.5,"O","O"],[1.74,1.06,"O−","O"],[2.44,-0.62,"O−","O"]],[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[2,5,1]],"PO4");
+  g("–NH₃⁺  ammonium","fg",[[0,0,"","C"],[0.87,0.5,"NH₃⁺","N"]],[[0,1,1]],"NH3+");
+  /* --- amino acid side chains that act in enzyme active sites --- */
+  g("Ser –CH₂OH","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"OH","O"]],[[0,1,1],[1,2,1]],"CH2OH");
+  g("Thr –CH(OH)CH₃","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"OH","O"],[1.24,-0.87,"","C"]],[[0,1,1],[1,2,1],[1,3,1]],"CHOHCH3");
+  g("Cys –CH₂SH","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"SH","S"]],[[0,1,1],[1,2,1]],"CH2SH");
+  g("His  imidazole","aa",[[0,1,"NH","N"],[-0.95,0.31,"","C"],[-0.59,-0.81,"N","N"],[0.59,-0.81,"","C"],[0.95,0.31,"","C"],[1.82,0.81,"","C"]],[[0,1,1],[1,2,1],[2,3,2],[3,4,1],[4,0,1],[4,5,1]],"C3H3N2");
+  g("Asp –CH₂COO⁻","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"","C"],[2.24,0.87,"O","O"],[2.24,-0.87,"O−","O"]],[[0,1,1],[1,2,1],[2,3,2],[2,4,1]],"CH2COO-");
+  g("Glu –CH₂CH₂COO⁻","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"","C"],[2.61,0.5,"","C"],[3.11,1.37,"O","O"],[3.11,-0.37,"O−","O"]],[[0,1,1],[1,2,1],[2,3,1],[3,4,2],[3,5,1]],"CH2CH2COO-");
+  g("Lys –(CH₂)₄NH₃⁺","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"","C"],[2.61,0.5,"","C"],[3.48,0.0,"","C"],[4.35,0.5,"NH₃⁺","N"]],[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1]],"C4H8NH3+");
+  g("Arg  guanidinium","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"","C"],[2.61,0.5,"NH","N"],[3.48,0.0,"","C"],[3.48,-1.0,"NH₂","N"],[4.35,0.5,"NH₂","N"]],[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[4,6,1]],"C(NH2)2NH+");
+  g("Tyr  phenol","aa",(function(){const r=hex(2.0,0.0,1,0);r.a.push([3.25,0.0,"OH","O"],[0.75,-0.5,"","C"]);r.b.push([0,6,1],[3,7,1]);return r.a;})(),[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1],[0,6,1],[3,7,1]],"C6H4OH");
+  g("Phe  phenyl","aa",(function(){const r=hex(2.0,0.0,1,0);r.a.push([0.75,-0.5,"","C"]);r.b.push([3,6,1]);return r.a;})(),[[0,1,2],[1,2,1],[2,3,2],[3,4,1],[4,5,2],[5,0,1],[3,6,1]],"C6H5");
+  g("Met –CH₂CH₂SCH₃","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"","C"],[2.61,0.5,"S","S"],[3.48,0.0,"","C"]],[[0,1,1],[1,2,1],[2,3,1],[3,4,1]],"CH2CH2SCH3");
+  g("Asn/Gln –CONH₂","aa",[[0,0,"","C"],[0.87,0.5,"","C"],[1.74,0.0,"","C"],[2.24,0.87,"O","O"],[2.24,-0.87,"NH₂","N"]],[[0,1,1],[1,2,1],[2,3,2],[2,4,1]],"CONH2");
+})();
+
+
+
+/* ---------- nervous system, immune system and cardiac tissue cells ---------- */
+const NERVE_COL="#b48bc9", NERVE_ST="#7a5b9e";
+PR.neuronMulti={label:"Neuron (multipolar)",draw:()=>{
+  let g="";
+  const dend=[[-50,-36],[-58,-10],[-46,18],[-30,-52],[10,-52],[44,-34],[52,-6],[40,24]];
+  dend.forEach(([x,y],i)=>{g+=`<path d="M-6 ${i<4?-6:6} Q${x/2} ${y/2} ${x} ${y}" fill="none" stroke="${NERVE_ST}" stroke-width="3.4" stroke-linecap="round"/>`;});
+  g+=`<path d="M14 6 q26 14 60 10" fill="none" stroke="${NERVE_ST}" stroke-width="4" stroke-linecap="round"/>`;
+  for(let i=0;i<4;i++){const x=26+i*12;g+=`<rect x="${x}" y="6" width="10" height="12" rx="5" fill="#e9dff3" stroke="${NERVE_ST}" stroke-width="1.4" transform="rotate(6 ${x} 12)"/>`;}
+  g+=`<path d="M74 16 l8 -6 l0 12 l8 -6 l0 12" fill="none" stroke="${NERVE_ST}" stroke-width="2.4" stroke-linecap="round"/>`;
+  g+=`<circle cx="-2" cy="0" r="17" fill="#f1e8f8" stroke="${NERVE_ST}" stroke-width="2.6"/><circle cx="-2" cy="0" r="7" fill="${NERVE_COL}"/>`;
+  return g;
+}};
+PR.astrocyte={label:"Astrocyte",draw:()=>{
+  let g=`<circle cx="0" cy="0" r="14" fill="#f1e8f8" stroke="${NERVE_ST}" stroke-width="2.4"/><circle cx="0" cy="0" r="6" fill="${NERVE_COL}"/>`;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+0.2,x=Math.cos(a)*44,y=Math.sin(a)*40;
+    g+=`<path d="M${(Math.cos(a)*14).toFixed(1)} ${(Math.sin(a)*14).toFixed(1)} Q${(x*0.6).toFixed(1)} ${(y*0.35).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${NERVE_ST}" stroke-width="3" stroke-linecap="round"/>`;
+    g+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} q${(Math.cos(a)*9).toFixed(1)} ${(Math.sin(a)*9).toFixed(1)} ${(Math.cos(a+0.5)*13).toFixed(1)} ${(Math.sin(a+0.5)*13).toFixed(1)}" fill="none" stroke="${NERVE_ST}" stroke-width="2.6" stroke-linecap="round"/>`;}
+  return g;
+}};
+PR.oligo={label:"Oligodendrocyte",draw:()=>{
+  let g=`<circle cx="-34" cy="-12" r="13" fill="#f1e8f8" stroke="${NERVE_ST}" stroke-width="2.4"/><circle cx="-34" cy="-12" r="5.5" fill="${NERVE_COL}"/>`;
+  [[-8,-36],[26,-40],[-4,18],[28,22]].forEach(([x,y],i)=>{
+    g+=`<path d="M-24 -12 Q${(x-24)/2} ${y/2} ${x} ${y}" fill="none" stroke="${NERVE_ST}" stroke-width="2.6"/>`;
+    g+=`<rect x="${x}" y="${y-7}" width="34" height="14" rx="7" fill="#e9dff3" stroke="${NERVE_ST}" stroke-width="1.6"/>`;
+  });
+  return g;
+}};
+PR.microglia={label:"Microglia",draw:()=>{
+  let g=`<circle cx="0" cy="0" r="12" fill="#e9dff3" stroke="${NERVE_ST}" stroke-width="2.4"/>`;
+  for(let i=0;i<7;i++){const a=i*Math.PI*2/7+0.4;
+    g+=`<path d="M${(Math.cos(a)*11).toFixed(1)} ${(Math.sin(a)*11).toFixed(1)} q${(Math.cos(a)*18).toFixed(1)} ${(Math.sin(a)*18).toFixed(1)} ${(Math.cos(a+0.6)*30).toFixed(1)} ${(Math.sin(a+0.6)*30).toFixed(1)}" fill="none" stroke="${NERVE_ST}" stroke-width="2.6" stroke-linecap="round"/>`;}
+  return g;
+}};
+PR.ependymal={label:"Ependymal cell",draw:()=>{
+  let g="";
+  for(let i=0;i<3;i++){const x=-38+i*32;
+    g+=`<rect x="${x}" y="-10" width="28" height="30" rx="6" fill="#eef4f8" stroke="#5f8f9e" stroke-width="2"/>`;
+    g+=`<circle cx="${x+14}" cy="2" r="6" fill="#cfe0ea"/>`;
+    for(let k=0;k<5;k++){g+=`<path d="M${x+4+k*5} -10 q3 -8 0 -14" fill="none" stroke="#5f8f9e" stroke-width="1.8" stroke-linecap="round"/>`;}}
+  return g;
+}};
+PR.schwann={label:"Schwann cell",draw:()=>{
+  let g=`<path d="M-54 0 L54 0" stroke="${NERVE_ST}" stroke-width="8" stroke-linecap="round"/>`;
+  g+=`<ellipse rx="34" ry="22" fill="#f3ecf9" stroke="${NERVE_ST}" stroke-width="2.2"/>`;
+  g+=`<path d="M-30 -8 q30 -12 60 0 M-30 8 q30 12 60 0" fill="none" stroke="${NERVE_ST}" stroke-width="1.6" opacity=".7"/>`;
+  g+=`<ellipse cx="14" cy="6" rx="12" ry="8" fill="${NERVE_COL}" opacity=".8"/>`;
+  return g;
+}};
+PR.purkinje={label:"Purkinje cell",draw:()=>{
+  let g=`<path d="M-6 24 q4 -20 10 -26 l8 0 q4 8 8 26 Z" fill="#f1e8f8" stroke="${NERVE_ST}" stroke-width="2.4"/>`;
+  g+=`<circle cx="3" cy="0" r="10" fill="${NERVE_COL}" opacity=".7"/>`;
+  for(let i=0;i<9;i++){const a=-Math.PI/2+(i-4)*0.22,T=52;
+    g+=`<path d="M4 -22 Q${(4+Math.cos(a)*26).toFixed(1)} ${(-22+Math.sin(a)*30).toFixed(1)} ${(4+Math.cos(a)*T).toFixed(1)} ${(-22+Math.sin(a)*T).toFixed(1)}" fill="none" stroke="${NERVE_ST}" stroke-width="2.4" stroke-linecap="round"/>`;}
+  g+=`<path d="M8 24 L8 46" stroke="${NERVE_ST}" stroke-width="3.6"/>`;
+  return g;
+}};
+/* immune cells */
+PR.lympho={label:"Lymphocyte",draw:()=>`<circle r="34" fill="#f6eef0" stroke="#8b6a78" stroke-width="2.6"/><circle r="24" fill="#b89bb0" opacity=".85"/><circle cx="-6" cy="-6" r="7" fill="#fff" opacity=".3"/>`};
+PR.nk={label:"Natural killer cell",draw:()=>`<circle r="35" fill="#f3eef6" stroke="#7a6a90" stroke-width="2.6"/><circle cx="2" cy="2" r="21" fill="#9b8bb4" opacity=".85"/>${[[-16,-14],[-6,-22],[16,-10],[20,12],[-18,14],[-8,22]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#b04a6a" opacity=".8"/>`).join("")}`};
+PR.mono={label:"Monocyte",draw:()=>`<circle r="35" fill="#f6eef0" stroke="#8b6a78" stroke-width="2.6"/><path d="M-16 -10 q16 -18 26 -2 q8 16 -4 24 q-14 8 -22 -6 q-4 -10 0 -16Z" fill="#a88aa8" opacity=".85"/>`};
+PR.plasma={label:"Plasma cell",draw:()=>{
+  let g=`<ellipse rx="36" ry="28" fill="#f6eef0" stroke="#8b6a78" stroke-width="2.6"/>`;
+  g+=`<circle cx="-14" cy="0" r="15" fill="#a88aa8" opacity=".9"/>`;
+  for(let i=0;i<5;i++){g+=`<path d="M${4+i*5} -18 q6 18 0 36" fill="none" stroke="#8b6a78" stroke-width="1.8" opacity=".7"/>`;}
+  g+=`<path d="M40 -26 l16 -10 M40 -26 l16 0 M40 -26 l10 12" stroke="#4f7f9e" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="40" cy="-26" r="3" fill="#4f7f9e"/>`;
+  return g;
+}};
+PR.macrophage={label:"Macrophage",draw:()=>{
+  let g=`<path d="M-38 6 q-6 -34 22 -32 q10 -18 30 -6 q24 -8 24 20 q10 18 -8 30 q-12 20 -32 10 q-26 6 -36 -22Z" fill="#f2ebee" stroke="#8b6a78" stroke-width="2.6"/>`;
+  g+=`<ellipse cx="-4" cy="-4" rx="15" ry="9" fill="#a88aa8" opacity=".85" transform="rotate(-16 -4 -4)"/>`;
+  [[18,-14,7],[22,8,6],[-16,14,5]].forEach(([x,y,r])=>g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#e2cfd6" stroke="#8b6a78" stroke-width="1.4"/>`);
+  g+=`<circle cx="40" cy="-6" r="6" fill="#c9a24a"/>`;
+  return g;
+}};
+function _granulo(label,color,nlobe,extra){
+  return ()=>{
+    let g=`<circle r="34" fill="#f7f1f2" stroke="#8b6a78" stroke-width="2.6"/>`;
+    if(nlobe===3){g+=`<g fill="#a88aa8" opacity=".85"><ellipse cx="-12" cy="-8" rx="11" ry="8" transform="rotate(-30 -12 -8)"/><ellipse cx="6" cy="10" rx="11" ry="8" transform="rotate(30 6 10)"/><ellipse cx="12" cy="-10" rx="9" ry="7" transform="rotate(60 12 -10)"/></g>`;}
+    else{g+=`<g fill="#a88aa8" opacity=".85"><ellipse cx="-10" cy="-6" rx="12" ry="8" transform="rotate(-24 -10 -6)"/><ellipse cx="10" cy="6" rx="12" ry="8" transform="rotate(-24 10 6)"/></g>`;}
+    for(let i=0;i<(extra||16);i++){const a=i*2.399,r=18+((i*7)%14);g+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${i%3?2:2.8}" fill="${color}" opacity=".9"/>`;}
+    return g;
+  };
+}
+PR.neutrophil={label:"Neutrophil",draw:_granulo("Neutrophil","#b9a2c2",3,16)};
+PR.eosino={label:"Eosinophil",draw:_granulo("Eosinophil","#d9684a",2,18)};
+PR.basophil={label:"Basophil",draw:_granulo("Basophil","#3f4f8f",2,18)};
+PR.mast={label:"Mast cell",draw:()=>{
+  let g=`<circle r="34" fill="#f6eef2" stroke="#8b6a78" stroke-width="2.6"/><circle r="11" fill="#a88aa8" opacity=".85"/>`;
+  for(let i=0;i<22;i++){const a=i*2.399,r=16+((i*5)%16);g+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="3" fill="#4f3f7a" opacity=".82"/>`;}
+  return g;
+}};
+PR.dendritic={label:"Dendritic cell",draw:()=>{
+  let g=`<ellipse rx="18" ry="14" fill="#f3eef6" stroke="#7a6a90" stroke-width="2.4"/><ellipse rx="8" ry="6" fill="#9b8bb4"/>`;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+0.3;
+    g+=`<path d="M${(Math.cos(a)*16).toFixed(1)} ${(Math.sin(a)*12).toFixed(1)} q${(Math.cos(a)*16).toFixed(1)} ${(Math.sin(a)*16).toFixed(1)} ${(Math.cos(a+0.2)*34).toFixed(1)} ${(Math.sin(a+0.2)*34).toFixed(1)}" fill="none" stroke="#7a6a90" stroke-width="3.4" stroke-linecap="round"/>`;
+    g+=`<path d="M${(Math.cos(a)*34).toFixed(1)} ${(Math.sin(a)*34).toFixed(1)} q8 6 12 2" fill="none" stroke="#7a6a90" stroke-width="2.4" stroke-linecap="round"/>`;}
+  return g;
+}};
+/* cardiac tissue */
+PR.cardio={label:"Cardiomyocyte",draw:()=>{
+  let g=`<path d="M-56 8 q-4 -22 18 -22 l54 0 q26 0 26 14 q0 14 -26 14 l-54 0 q-14 0 -18 -6Z" fill="#f7eee6" stroke="#a8735a" stroke-width="2.8"/>`;
+  for(let x=-46;x<44;x+=9){g+=`<path d="M${x} -12 q4 14 0 28" fill="none" stroke="#c79a80" stroke-width="1.8" opacity=".8"/>`;}
+  g+=`<ellipse cx="40" cy="0" rx="5" ry="18" fill="none" stroke="#8f5a42" stroke-width="2" stroke-dasharray="3 3"/>`;
+  g+=`<ellipse cx="-12" cy="-2" rx="12" ry="7" fill="#a88aa8" opacity=".8"/>`;
+  g+=`<path d="M-56 8 q-14 2 -18 10 q14 6 22 0Z" fill="#f7eee6" stroke="#a8735a" stroke-width="2.4"/>`;
+  return g;
+}};
+PR.pacemaker={label:"Pacemaker cell (SA node)",draw:()=>{
+  let g=`<path d="M-46 0 q10 -20 34 -18 q22 2 20 18 q2 16 -20 18 q-24 2 -34 -18Z" fill="#f8f0ea" stroke="#a8735a" stroke-width="2.6"/>`;
+  g+=`<circle cx="2" cy="0" r="10" fill="#a88aa8" opacity=".8"/>`;
+  g+=`<path d="M-40 0 L40 0" stroke="#c79a80" stroke-width="1.4" stroke-dasharray="4 5"/>`;
+  return g;
+}};
+PR.fibre={label:"Purkinje fibre (heart)",draw:()=>{
+  let g=`<path d="M-52 0 q6 -24 26 -22 l52 0 q22 0 22 22 q0 22 -22 22 l-52 0 q-20 0 -26 -11Z" fill="#faf2f2" stroke="#a8735a" stroke-width="2.8"/>`;
+  g+=`<circle cx="0" cy="0" r="12" fill="#f0e2e6" stroke="#b08a92" stroke-width="1.6"/>`;
+  for(const x of [-38,-26,26,38]){g+=`<path d="M${x} -18 q10 18 0 36" fill="none" stroke="#c79a80" stroke-width="1.8"/>`;}
+  return g;
+}};
+PR.cfibro={label:"Cardiac fibroblast",draw:()=>{
+  let g=`<path d="M-52 0 q26 -20 52 -8 q26 -12 52 8 q-26 20 -52 8 q-26 12 -52 -8Z" fill="#eef3ee" stroke="#7fa87f" stroke-width="2.6"/>`;
+  g+=`<ellipse cx="0" cy="0" rx="14" ry="7" fill="#9fb89f" opacity=".85"/>`;
+  return g;
+}};
+PR.endo={label:"Endothelial cell",draw:()=>{
+  let g=`<path d="M-52 0 q26 -16 52 -8 q26 -8 52 8 q-26 16 -52 8 q-26 8 -52 -8Z" fill="#eef5f8" stroke="#6f9aa8" stroke-width="2.6"/>`;
+  g+=`<ellipse cx="-2" cy="-2" rx="15" ry="6" fill="#93b6c2" opacity=".85"/>`;
+  g+=`<path d="M52 8 q8 2 6 10" fill="none" stroke="#6f9aa8" stroke-width="2.2"/>`;
+  return g;
+}};
+/* ---------- plasma membrane receptors: a membrane patch with the receptor, top = outside the cell ---------- */
+function memPatch(w=58){
+  let g=`<rect x="${-w}" y="-15" width="${2*w}" height="30" rx="4" fill="#fdf0cf" stroke="#ddc9a0" stroke-width="1.6"/>`;
+  for(let x=-w+5;x<=w-4;x+=10){
+    g+=`<circle cx="${x}" cy="-12" r="3.4" fill="#e9b872" stroke="#c99a52" stroke-width="1"/>`;
+    g+=`<circle cx="${x}" cy="12" r="3.4" fill="#e9b872" stroke="#c99a52" stroke-width="1"/>`;
+    g+=`<path d="M${x-1.4} -8.6 L${x-1.4} -1.6 M${x+1.4} -8.6 L${x+1.4} -2.4 M${x-1.4} 8.6 L${x-1.4} 1.6 M${x+1.4} 8.6 L${x+1.4} 2.4" stroke="#c99a52" stroke-width="1" fill="none"/>`;
+  }
+  return g;
+}
+const RECCOL="#5d7fb5", RECST="#3f5f91";
+const RECEPTORS={
+  rec_gpcr:{label:"GPCR (7-transmembrane)",draw:()=>{
+    let g=memPatch();
+    for(let i=0;i<7;i++){const x=-16+i*5.3;
+      g+=`<rect x="${(x-2.2).toFixed(1)}" y="-24" width="4.4" height="48" rx="2.2" fill="${RECCOL}" stroke="${RECST}" stroke-width="1.2"/>`;}
+    g+=`<path d="M-18 -24 q6 -7 12 -3 q6 4 12 -1 q6 -5 12 2" fill="none" stroke="${RECST}" stroke-width="2.2" stroke-linecap="round"/>`;
+    g+=`<path d="M-16 24 q8 9 16 4 q8 -5 16 4" fill="none" stroke="${RECST}" stroke-width="2.2" stroke-linecap="round"/>`;
+    g+=`<circle cx="0" cy="-38" r="6" fill="#e08a2e" stroke="#b06a1e" stroke-width="1.4"/><text x="0" y="-38" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">L</text>`;
+    g+=`<circle cx="20" cy="36" r="9" fill="#cfe0d4" stroke="#5f8f6f" stroke-width="2"/><text x="20" y="36" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#3f6f4f" font-family="system-ui,sans-serif">G</text>`;
+    return g;
+  }},
+  rec_rtk:{label:"Receptor tyrosine kinase (RTK)",draw:()=>{
+    let g=memPatch();
+    g+=`<g fill="#dfe8f5" stroke="${RECST}" stroke-width="1.6">`
+     +`<path d="M-6 -34 q-12 4 -14 16 l6 2 q4 -10 12 -12 Z"/><path d="M6 -34 q12 4 14 16 l-6 2 q-4 -10 -12 -12 Z"/>`
+     +`<path d="M-8 -16 l4 0 l2 32 l-6 0 Z"/><path d="M8 -16 l-4 0 l-2 32 l6 0 Z"/></g>`;
+    g+=`<circle cx="0" cy="-34" r="6" fill="#e08a2e" stroke="#b06a1e" stroke-width="1.4"/>`;
+    g+=`<path d="M-14 18 q10 10 22 22" fill="none" stroke="${RECST}" stroke-width="2.4"/><path d="M14 18 q-10 10 -22 22" fill="none" stroke="${RECST}" stroke-width="2.4"/>`;
+    g+=`<circle cx="-20" cy="40" r="4.6" fill="#8d6bb8"/><circle cx="20" cy="40" r="4.6" fill="#8d6bb8"/>`;
+    g+=`<text x="-20" y="40" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">P</text><text x="20" y="40" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">P</text>`;
+    return g;
+  }},
+  rec_ion:{label:"Ligand-gated ion channel",draw:()=>{
+    let g=memPatch();
+    g+=`<path d="M-16 -30 q6 30 -2 60 l-12 0 q8 -30 0 -60 Z" fill="#cfe3ef" stroke="#4f7f9e" stroke-width="1.8"/>`;
+    g+=`<path d="M16 -30 q-6 30 2 60 l12 0 q-8 -30 0 -60 Z" fill="#cfe3ef" stroke="#4f7f9e" stroke-width="1.8"/>`;
+    g+=`<circle cx="0" cy="-30" r="5" fill="#e08a2e"/>`;
+    g+=`<circle cx="0" cy="-44" r="5.4" fill="#7f9ecb"/><text x="0" y="-44" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">Na</text>`;
+    g+=`<path d="M0 -36 L0 40" stroke="#3f6f8f" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+    g+=`<circle cx="0" cy="40" r="5.4" fill="#7f9ecb"/><text x="0" y="40" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">Na</text>`;
+    [["−36","−34"],["34","−36"]].forEach(([x,y],i)=>{g+=`<circle cx="${x}" cy="${y}" r="5.6" fill="#f7c9a0" stroke="#c98f5a" stroke-width="1.2"/>`;});
+    return g;
+  }},
+  rec_trans:{label:"Transporter (carrier)",draw:()=>{
+    let g=memPatch();
+    g+=`<path d="M-20 -34 q12 -8 22 0 l0 30 q-10 6 -22 0 Z" fill="#dfe8f5" stroke="${RECST}" stroke-width="1.8"/>`;
+    g+=`<path d="M20 -34 q-12 -8 -22 0 l0 30 q10 6 22 0 Z" fill="#dfe8f5" stroke="${RECST}" stroke-width="1.8"/>`;
+    g+=`<circle cx="0" cy="0" r="6" fill="#8fd0c0" stroke="#4f9e8f" stroke-width="1.4"/>`;
+    g+=`<path d="M-34 6 q14 20 34 24" fill="none" stroke="#4f9e8f" stroke-width="2" stroke-dasharray="5 4"/><polygon points="4,32 14,26 16,36" fill="#4f9e8f"/>`;
+    g+=`<text x="0" y="-49" text-anchor="middle" font-size="7" font-weight="600" fill="${RECST}" font-family="system-ui,sans-serif">outside</text>`;
+    return g;
+  }},
+  rec_integrin:{label:"Integrin (α/β heterodimer)",draw:()=>{
+    let g=memPatch();
+    g+=`<path d="M-12 -34 q6 -8 14 0 l3 20 l-4 0 q-4 18 -6 38 l-5 0 q4 -22 2 -38 l-5 0 Z" fill="#e6e0f2" stroke="#7a6aa8" stroke-width="1.7"/>`;
+    g+=`<path d="M12 -36 q-6 -8 -14 0 l-3 20 l4 0 q4 18 4 38 l5 0 q-2 -22 0 -38 l5 0 Z" fill="#dfeaf0" stroke="#5f8f9e" stroke-width="1.7"/>`;
+    g+=`<path d="M-4 58 q4 8 12 8" fill="none" stroke="#7a6aa8" stroke-width="2"/><path d="M2 56 q-4 8 -12 8" fill="none" stroke="#5f8f9e" stroke-width="2"/>`;
+    g+=`<path d="M0 -22 L0 22" stroke="#b06a1e" stroke-width="2" stroke-dasharray="3 3"/>`;
+    return g;
+  }},
+  rec_cadh:{label:"Cadherin (cell–cell adhesion)",draw:()=>{
+    let g=memPatch();
+    for(let i=0;i<5;i++){g+=`<rect x="-11" y="${-62+i*13}" width="22" height="11" rx="5" fill="#f3e3cf" stroke="#b48a5a" stroke-width="1.6"/>`;}
+    g+=`<circle cx="-15" cy="-49" r="3" fill="#8d6bb8"/><circle cx="15" cy="-36" r="3" fill="#8d6bb8"/><circle cx="-15" cy="-23" r="3" fill="#8d6bb8"/>`;
+    g+=`<path d="M-8 5 l0 20 l16 0 l0 -20" fill="#f3e3cf" stroke="#b48a5a" stroke-width="1.6"/>`;
+    g+=`<text x="0" y="-70" text-anchor="middle" font-size="7" font-weight="600" fill="#8a6a3a" font-family="system-ui,sans-serif">cell–cell</text>`;
+    return g;
+  }},
+  rec_cytokine:{label:"Cytokine receptor (JAK–STAT)",draw:()=>{
+    let g=memPatch();
+    g+=`<path d="M-10 -32 l6 0 l2 58 l-8 0 Z" fill="#dfeaf0" stroke="#5f8f9e" stroke-width="1.7"/>`;
+    g+=`<path d="M10 -32 l-6 0 l-2 58 l8 0 Z" fill="#dfeaf0" stroke="#5f8f9e" stroke-width="1.7"/>`;
+    g+=`<circle cx="0" cy="-24" r="5" fill="#e08a2e"/>`;
+    g+=`<circle cx="-10" cy="36" r="8" fill="#cfe0d4" stroke="#5f8f6f" stroke-width="1.8"/><circle cx="10" cy="36" r="8" fill="#cfe0d4" stroke="#5f8f6f" stroke-width="1.8"/>`;
+    g+=`<text x="-10" y="36" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="700" fill="#3f6f4f" font-family="system-ui,sans-serif">JAK</text><text x="10" y="36" text-anchor="middle" dominant-baseline="central" font-size="7" font-weight="700" fill="#3f6f4f" font-family="system-ui,sans-serif">JAK</text>`;
+    return g;
+  }}
+};
+const RECEPTOR_ORDER=Object.keys(RECEPTORS);
+Object.assign(PR,RECEPTORS);
 const CELL_ORDER=["cell","nucleus","mito","chloro","golgi","er","ribo","vac","dna","protein","virus","bact","memb"];
+/* cell types by kingdom, in the order they are offered in the palette */
+const CELL_TYPES=[
+  ["Animal cell — tissue types",[["epi","Epithelial"],["conn","Connective tissue"],["muscle","Muscle fibres"],["nervous","Neuron"]]],
+  ["Plant cell — meristematic & permanent",[["meristem","Meristematic"],["dermal","Dermal tissue"],["ground","Ground tissue"],["vascular","Vascular tissue"]]],
+  ["Fungi",[["hyphae","Hyphae"],["prosen","Prosenchyma"],["pseudo","Pseudoparenchyma"]]],
+  ["Prokaryotes",[["archaea","Archaea"],["bacteria","Bacteria (general)"]]],
+  ["Bacteria — shapes",[["cocci","Cocci"],["diplococci","Diplococci"],["streptococci","Streptococci"],["staph","Staphylococci"],["bacilli","Bacilli"],["vibrio","Vibrio"],["spirilla","Spirilla"],["spiro","Spirochetes"],["filament","Filamentous"]]],
+  ["Nervous system cells",[["neuronMulti","Neuron (multipolar)"],["astrocyte","Astrocyte"],["oligo","Oligodendrocyte"],["microglia","Microglia"],["ependymal","Ependymal cell"],["schwann","Schwann cell"],["purkinje","Purkinje cell"]]],
+  ["Immune system cells",[["lympho","Lymphocyte"],["nk","Natural killer cell"],["mono","Monocyte"],["plasma","Plasma cell"],["macrophage","Macrophage"],["neutrophil","Neutrophil"],["eosino","Eosinophil"],["basophil","Basophil"],["mast","Mast cell"],["dendritic","Dendritic cell"]]],
+  ["Cardiac tissue cells",[["cardio","Cardiomyocyte"],["pacemaker","Pacemaker cell (SA node)"],["fibre","Purkinje fibre (heart)"],["cfibro","Cardiac fibroblast"],["endo","Endothelial cell"]]],
+  ["Plasma membrane receptors",RECEPTOR_ORDER.map(k=>[k,RECEPTORS[k].label])],
+];
+const CELL_TYPE_KEYS=CELL_TYPES.flatMap(g=>g[1].map(x=>x[0]));
 const MOL_ORDER=["hex","chain","atom","bond","helix","protein","dna"];
 
 /* ---------- partikler: kvarker, leptoner, nukleoner og fotoner ---------- */
@@ -452,12 +985,33 @@ function molPrep(m){
   return m.__p;
 }
 function molExtent(m){let r=0.5;molPrep(m).forEach(a=>{r=Math.max(r,Math.hypot(a[0],a[1])+(a[2]?0.5:0))});return r}
+/* For a double bond in a ring: the normal pointing into the ring (so the second line is drawn inside). */
+function inwardNormals(atoms,bonds){
+  const n=atoms.length,adj=Array.from({length:n},()=>[]);
+  bonds.forEach((b,k)=>{if(b[0]<n&&b[1]<n){adj[b[0]].push([b[1],k]);adj[b[1]].push([b[0],k]);}});
+  return bonds.map((b,k)=>{
+    if(b[2]!==2)return null;
+    const u=b[0],v=b[1];
+    const prev=new Map([[u,-1]]),q=[u];let found=false;
+    while(q.length){const x=q.shift();if(x===v){found=true;break;}for(const [y,k2] of adj[x]){if(k2===k||prev.has(y))continue;prev.set(y,x);q.push(y);}}
+    if(!found)return null;
+    const path=[v];let x=v,guard=0;
+    while(x!==u&&guard++<40){x=prev.get(x);if(x===undefined)return null;path.push(x);}
+    if(path.length>18)return null;
+    let cx=0,cy=0;path.forEach(i=>{cx+=atoms[i][0];cy+=atoms[i][1];});cx/=path.length;cy/=path.length;
+    const A=atoms[u],B=atoms[v],mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
+    const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,px=-dy/L,py=dx/L;
+    if((cx-mx)*px+(cy-my)*py>=0)return {px,py};
+    return {px:-px,py:-py};
+  });
+}
 /* skeletal formula: carbon atoms are corners without a letter, heteroatoms get symbol + H.
    All distances are in bond lengths (1 = one C–C bond), so letters and lines follow the density. */
-function MOLSVG(m,k=1){
+function MOLSVG(m,k=1,annot=null){
   const atoms=molPrep(m),out=[];
+  const inn=inwardNormals(atoms,m.b);
   const seg=(x1,y1,x2,y2,w=0.085)=>{out.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#1d1d1f" stroke-width="${w*k}" stroke-linecap="round"/>`)};
-  m.b.forEach(b=>{
+  m.b.forEach((b,bi)=>{
     const a=atoms[b[0]],c=atoms[b[1]],o=b[2];
     let x1=a[0],y1=a[1],x2=c[0],y2=c[1];
     const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
@@ -466,14 +1020,80 @@ function MOLSVG(m,k=1){
     const px=-uy,py=ux;
     const line=off=>seg(x1+px*off,y1+py*off,x2+px*off,y2+py*off);
     if(o<=1)line(0);
-    else if(o===2){line(-0.11);line(0.11)}
-    else {line(0);line(-0.18);line(0.18)}
+    else if(o===2){
+      const ip=inn[bi];
+      if(ip){ /* ring double bond: one line on the axis, the second shortened line inside the ring */
+        line(0);
+        const t=0.17,ix1=x1+(x2-x1)*t+ip.px*0.13,iy1=y1+(y2-y1)*t+ip.py*0.13,ix2=x2-(x2-x1)*t+ip.px*0.13,iy2=y2-(y2-y1)*t+ip.py*0.13;
+        seg(ix1,iy1,ix2,iy2);
+      } else {line(-0.11);line(0.11);}
+    }
+    else if(o===3){line(0);line(-0.18);line(0.18)}
+    else if(o===4){ /* wedge: solid triangle, narrow at the first atom */
+      out.push(`<polygon points="${(x1+px*0.03).toFixed(2)},${(y1+py*0.03).toFixed(2)} ${(x2+px*0.19).toFixed(2)},${(y2+py*0.19).toFixed(2)} ${(x2-px*0.19).toFixed(2)},${(y2-py*0.19).toFixed(2)}" fill="#1d1d1f"/>`);
+    }
+    else if(o===5){ /* hash: dashed wedge */
+      const n=6;
+      for(let k=1;k<=n;k++){const t=k/(n+0.4),w=0.03+t*0.17;seg(x1+(x2-x1)*t+px*w,y1+(y2-y1)*t+py*w,x1+(x2-x1)*t-px*w,y1+(y2-y1)*t-py*w,0.07);}
+    }
   });
   atoms.forEach(a=>{
     if(!a[2])return;
     const col=ELCOL[a[3]]||"#1d1d1f";
     out.push(`<text x="${a[0].toFixed(2)}" y="${a[1].toFixed(2)}" font-size="0.46" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${col}" stroke="#fff" stroke-width="${(0.14*k).toFixed(3)}" paint-order="stroke" stroke-linejoin="round">${a[2]}</text>`);
   });
+
+  if(annot){
+    /* bond lengths (pm) and bond angles (°): standard values as in the PubChem records, by element pair and bond order */
+    const LUT={"C|C|1":154,"C|C|2":134,"C|C|3":120,"C|O|1":143,"C|O|2":123,"C|N|1":147,"C|N|2":127,"C|N|3":116,"C|S|1":182,"C|P|1":184,"C|F|1":135,"C|Cl|1":177,"C|Br|1":194,"C|I|1":214,"C|H|1":109,"O|H|1":96,"N|H|1":101,"S|H|1":134,"O|O|1":148,"O|O|2":121,"N|N|1":145,"N|N|2":125,"N|N|3":110,"N|O|1":140,"N|O|2":122,"P|O|1":160,"P|O|2":150,"P|S|1":210,"S|S|1":205,"C|B|1":158,"C|Si|1":187,"N|P|1":177,"O|S|1":158,"C|Se|1":198};
+    const nm=annot===true?{len:true,ang:true}:annot;
+    const E=i=>(atoms[i][3]||"C");
+    const txt=(x,y,t,fs)=>{out.push(`<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fs.toFixed(3)}" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1b5fa8" stroke="#ffffff" stroke-width="0.13" paint-order="stroke" stroke-linejoin="round">${t}</text>`)};
+    if(nm.len){
+      m.b.forEach((b,bi)=>{
+        const A=atoms[b[0]],B=atoms[b[1]];if(!A||!B)return;
+        const o=b[2]>3?1:b[2];
+        let e1=E(b[0]),e2=E(b[1]);
+        if(e1==="H"||e2==="H"){const h=e1==="H"?e2:e1;e1=h;e2="H";}
+        if(e1>e2&&!(e2==="H")){[e1,e2]=[e2,e1];}
+        const ring2=(o===2&&inn[bi]);
+        const key=[e1,e2,o].join("|");
+        const pm=LUT[key]||LUT[[e2,e1,o].join("|")]||(ring2?139:150);
+        const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1;
+        let px=-dy/L,py=dx/L;
+        if(e1==="H"||e2==="H"){const i=e1==="H"?b[0]:b[1],j=e1==="H"?b[1]:b[0];const ux=(atoms[j][0]-atoms[i][0])/L,uy=(atoms[j][1]-atoms[i][1])/L;px=-uy;py=ux;}
+        if(L<0.55)return;
+        const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;
+        let ta=Math.atan2(dy,dx)*180/Math.PI;if(ta>90)ta-=180;if(ta<-90)ta+=180;
+        const lx=mx+px*0.33,ly=my+py*0.33;
+        out.push(`<text x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" transform="rotate(${ta.toFixed(1)} ${lx.toFixed(2)} ${ly.toFixed(2)})" font-size="0.27" font-family="system-ui,sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1b5fa8" stroke="#ffffff" stroke-width="0.11" paint-order="stroke" stroke-linejoin="round">${pm}</text>`);
+      });
+    }
+    if(nm.ang){
+      const deg=Array.from({length:m.a.length},()=>[]);
+      m.b.forEach(b=>{if(b[0]<m.a.length&&b[1]<m.a.length){deg[b[0]].push(b[1]);deg[b[1]].push(b[0]);}});
+      let hetero=0;
+      atoms.forEach((A,i)=>{
+        const nb=deg[i];if(nb.length<2)return;
+        const j=nb[0],l=nb[1];
+        const a1=Math.atan2(atoms[j][1]-A[1],atoms[j][0]-A[0]),a2=Math.atan2(atoms[l][1]-A[1],atoms[l][0]-A[0]);
+        let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+        const el=E(i),hasDbl=m.b.some(b=>(b[0]===i||b[1]===i)&&b[2]===2&&b[2]<=3);
+        let val;
+        if(nb.length>=4||(el==="P"||el==="S"))val=109.5;
+        else if(nb.length===3)val=hasDbl?120:(el==="N"?107:109.5);
+        else {const gd=Math.abs(d)*180/Math.PI;val=(el==="O"||el==="S")?(hasDbl?120:104.5):(hasDbl?120:(gd<150?109.5:180));}
+        /* only one angle per heteroatom is worth the space; carbon centres carry theirs */
+        if(el!=="C"&&hetero>4)return;
+        if(el!=="C")hetero++;
+        const R=0.44;
+        const x1=A[0]+R*Math.cos(a1),y1=A[1]+R*Math.sin(a1),x2=A[0]+R*Math.cos(a2),y2=A[1]+R*Math.sin(a2);
+        out.push(`<path d="M${x1.toFixed(2)} ${y1.toFixed(2)} A${R} ${R} 0 0 ${d>0?1:0} ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" stroke="#1b5fa8" stroke-width="0.05" opacity=".85"/>`);
+        const am=a1+d/2;
+        txt(A[0]+(R+0.26)*Math.cos(am),A[1]+(R+0.26)*Math.sin(am),val+"°",0.30);
+      });
+    }
+  }
   return out.join("");
 }
 function molThumb(m){const e=molExtent(m)+0.35;return `<svg viewBox="${-e} ${-e} ${2*e} ${2*e}">${MOLSVG(m,3)}</svg>`}
@@ -482,9 +1102,10 @@ const MOLCATS=[...new Set(MOLDATA.map(m=>m.c))];
 
 
 function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
-const EXT={cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32,mol:46};
+const EXT=Object.assign({cell:100,nucleus:50,mito:34,chloro:30,golgi:44,er:44,ribo:30,vac:42,dna:28,protein:34,virus:56,bact:30,hex:44,chain:22,atom:44,bond:12,helix:40,memb:32,mol:46,helix2:44,sheet:44,enzLysozyme:54,enzChymotrypsin:54,enzCarboAnhydrase:54,enzDH:54,enzLDH:54,enzATPsynthase:54,enzPolymerase:54,enzAmylase:54,enzCatalase:54,enzPepsin:54},{neuronMulti:56,astrocyte:56,oligo:56,microglia:56,ependymal:56,schwann:56,purkinje:56,lympho:56,nk:56,mono:56,plasma:56,macrophage:56,neutrophil:56,eosino:56,basophil:56,mast:56,dendritic:56,cardio:56,pacemaker:56,fibre:56,cfibro:56,endo:56,rec_gpcr:52,rec_rtk:52,rec_ion:52,rec_trans:52,rec_integrin:52,rec_cadh:52,rec_cytokine:52});
 /* ---------- molecule editor: build skeletal formulas by dragging ---------- */
-let drawMode=false,draft=null,dEl="C",dBond=1,dGrab=null,dGhost=null,dHover=-1,dHist=[];
+let drawMode=false,draft=null,dEl="C",dBond=1,dGrab=null,dGhost=null,dHover=-1,dHist=[],dTap=null,draftEdit=null,eraseMode=false;
+function clampPt(p){return {x:Math.max(16,Math.min(984,p.x)),y:Math.max(16,Math.min(684,p.y))};}
 const DRAW_ELS=["C","N","O","S","P","H","F","Cl"];
 /* valence: the maximum number of bond orders an atom can carry */
 const VAL={C:4,N:3,O:2,S:2,P:3,H:1,F:1,Cl:1,Br:1,I:1};
@@ -492,11 +1113,33 @@ const SUB={1:"H",2:"H\u2082",3:"H\u2083",4:"H\u2084"};
 const BL=44;
 function molOf(it){return it.type==="mol"?MOLDATA[it.mi]:(it.type==="drawn"?it.mol:null);}
 function pushHist(){if(!draft)return;dHist.push(JSON.stringify(draft));if(dHist.length>80)dHist.shift();}
-function startDraft(){drawMode=true;draft={a:[],b:[]};dHist=[];dGrab=null;dGhost=null;dHover=-1;sel=null;buildPalette();render();}
+function startDraft(){
+  if(innerWidth<760){vb={x:500-190,y:350-133,w:380,h:266};applyView();}
+  drawMode=true;draft={a:[],b:[]};draftEdit=null;eraseMode=false;dHist=[];dGrab=null;dGhost=null;dHover=-1;dTap=null;sel=null;buildPalette();render();syncErase();}
+/* open an existing molecule (from the database or a previous drawing) in the editor so it can be extended */
+function startDraftFrom(it){
+  if(drawMode)finishDraft();
+  const m=molOf(it);if(!m)return;
+  const atoms=molPrep(m);
+  const xs=atoms.map(a=>a[0]),ys=atoms.map(a=>a[1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  draft={a:atoms.map(a=>[it.x+(a[0]-cx)*BL,it.y+(a[1]-cy)*BL,"",a[3]]),b:m.b.map(b=>[b[0],b[1],b[2]])};
+  drawMode=true;draftEdit=it.id;eraseMode=false;dHist=[];dGrab=null;dGhost=null;dHover=-1;dTap=null;sel=null;
+  buildPalette();render();syncErase();
+}
 function undoDraft(){if(!dHist.length)return;draft=JSON.parse(dHist.pop());dGrab=null;dGhost=null;dHover=-1;render();}
-function valUsed(i){let s=0;for(const b of draft.b)if(b[0]===i||b[1]===i)s+=b[2];return s;}
+/* whole-drawing undo: a snapshot of every item before each change */
+let iHist=[];
+function snapItems(){iHist.push(JSON.stringify(items));if(iHist.length>80)iHist.shift();}
+function undoItems(){
+  if(!iHist.length){setStatus("Nothing to undo.");return;}
+  items=JSON.parse(iHist.pop());sel=null;drag=null;render();scheduleSave();
+}
+function doUndo(){if(drawMode)undoDraft();else undoItems();}
+function bo(b){return b[2]>3?1:b[2];}
+function valUsed(i){let s=0;for(const b of draft.b)if(b[0]===i||b[1]===i)s+=bo(b);return s;}
 function freeVal(i){return Math.max(0,(VAL[draft.a[i][3]]||4)-valUsed(i));}
-function draftLabel(d,i){const el=d.a[i][3];if(el==="C")return "";let used=0;d.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=b[2]});const h=Math.max(0,(VAL[el]||4)-used);return el+(h?(SUB[h]||"H"+h):"");}
+function draftLabel(d,i){const el=d.a[i][3];if(el==="C")return "";let used=0;d.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=bo(b)});const h=Math.max(0,(VAL[el]||4)-used);return el+(h?(SUB[h]||"H"+h):"");}
 function atomLabel(i){return draftLabel(draft,i);}
 function draftFormula(){
   if(!draft||!draft.a.length)return "";
@@ -551,33 +1194,68 @@ function addBond(i,j,o){
   if(freeVal(i)<o||freeVal(j)<o)return false;
   draft.b.push([i,j,o]);return true;
 }
+function delAtom(hit){
+  pushHist();
+  draft.a.splice(hit,1);
+  draft.b=draft.b.filter(b=>b[0]!==hit&&b[1]!==hit).map(b=>[b[0]>hit?b[0]-1:b[0],b[1]>hit?b[1]-1:b[1],b[2]]);
+  dGrab=null;render();scheduleSave();
+}
 function drawDown(e){
   if(!draft){draft={a:[],b:[]};dHist=[];}
-  const p=toSvg(e),hit=atomHit(p,-1,15);
-  if(e.shiftKey&&hit>=0){
-    pushHist();
-    draft.a.splice(hit,1);
-    draft.b=draft.b.filter(b=>b[0]!==hit&&b[1]!==hit).map(b=>[b[0]>hit?b[0]-1:b[0],b[1]>hit?b[1]-1:b[1],b[2]]);
-    dGrab=null;render();return;
+  const p=toSvg(e);
+  /* a forgiving hit radius: pressing just outside an atom still continues the chain from it */
+  let hit=atomHit(p,-1,16);
+  const loose=hit<0?atomHit(p,-1,BL*0.95):-1;
+  dTap=null;
+  if(eraseMode){
+    const eh=atomHit(p,-1,22);
+    if(eh>=0)delAtom(eh);
+    else{const eb=bondHit(p);if(eb>=0){pushHist();draft.b.splice(eb,1);dGrab=null;render();scheduleSave();}}
+    return;
   }
-  const bi=bondHit(p);
+  if(e.shiftKey&&hit>=0){
+    delAtom(hit);return;
+  }
+  const bi=hit<0?bondHit(p):-1;
   if(hit<0&&bi>=0){
-    pushHist();
-    const b=draft.b[bi],cap=Math.min(VAL[draft.a[b[0]][3]],VAL[draft.a[b[1]][3]]);
-    b[2]=b[2]>=3?1:b[2]+1;
-    if(b[2]>cap)b[2]=1;
+    /* pressing on a bond: continue the chain from its nearer end; a plain tap cycles the bond order */
+    const b=draft.b[bi],A=draft.a[b[0]],B=draft.a[b[1]];
+    const toA=Math.hypot(A[0]-p.x,A[1]-p.y),toB=Math.hypot(B[0]-p.x,B[1]-p.y);
+    dTap={bi,x:p.x,y:p.y,moved:false};
+    dGrab=toA<=toB?b[0]:b[1];dGhost=null;dHover=-1;
     render();return;
   }
+  if(hit<0&&loose>=0)hit=loose;
   if(hit>=0){dGrab=hit;dGhost=null;dHover=-1;}
-  else{pushHist();draft.a.push([p.x,p.y,"",dEl]);dGrab=draft.a.length-1;dGhost=null;dHover=-1;}
+  else{
+    const q=clampPt(p);
+    pushHist();draft.a.push([q.x,q.y,"",dEl]);dGrab=draft.a.length-1;dGhost=null;dHover=-1;
+  }
   render();
 }
 function drawMove(e){
   if(dGrab==null)return;
-  const p=toSvg(e),h=atomHit(p,dGrab);
+  const p=toSvg(e),h=atomHit(p,dGrab,26);
+  if(dTap&&Math.hypot(p.x-dTap.x,p.y-dTap.y)>6)dTap.moved=true;
   const bonded=h>=0&&draft.b.some(b=>(b[0]===dGrab&&b[1]===h)||(b[1]===dGrab&&b[0]===h));
-  if(h>=0&&!bonded&&freeVal(dGrab)>=dBond&&freeVal(h)>=dBond){dHover=h;dGhost=null;}
-  else{dHover=-1;dGhost=ghostFrom(dGrab,p);}
+  if(h>=0&&!bonded&&freeVal(dGrab)>=(dBond>3?1:dBond)&&freeVal(h)>=(dBond>3?1:dBond)){dHover=h;dGhost=null;}
+  else{
+    dHover=-1;dGhost=ghostFrom(dGrab,p);
+    /* touch: the chain grows while the finger is still down, and stays where it was left */
+    if(e&&e.pointerType==="touch"&&dGhost){
+      const A=draft.a[dGrab];
+      if(Math.hypot(p.x-A[0],p.y-A[1])>BL*0.85){
+        const g=clampPt(dGhost);
+        if(atomHit(g,-1,BL*0.55)<0&&freeVal(dGrab)>=(dBond>3?1:dBond)){
+          pushHist();
+          const n=draft.a.length;
+          draft.a.push([g.x,g.y,"",dEl]);
+          if(addBond(dGrab,n,dBond))dGrab=n;else draft.a.pop();
+          dGhost=ghostFrom(dGrab,p);
+        }
+      }
+    }
+  }
   updateDraft();
 }
 /* replace only the draft layer, so the pointer capture survives the drag */
@@ -586,20 +1264,33 @@ function updateDraft(){
   const fmEl=document.getElementById("dFormula");if(fmEl&&draft)fmEl.textContent=draftFormula()||"—";
 }
 function drawUp(){
+  if(dTap){
+    if(!dTap.moved){/* plain click on a bond: single -> double -> triple -> single */
+      pushHist();
+      const b=draft.b[dTap.bi],cap=Math.min(VAL[draft.a[b[0]][3]],VAL[draft.a[b[1]][3]]);
+      b[2]=bo(b)>=3?1:bo(b)+1;
+      if(b[2]>cap)b[2]=1;
+    }
+    dTap=null;dGrab=null;dGhost=null;dHover=-1;render();scheduleSave();return;
+  }
   if(dGrab==null)return;
   const i=dGrab;dGrab=null;
   const h=dHover;dHover=-1;
   if(h>=0){pushHist();addBond(i,h,dBond);}
   else if(dGhost){
     pushHist();
-    const n=draft.a.length;
-    draft.a.push([dGhost.x,dGhost.y,"",dEl]);
+    const n=draft.a.length,g=clampPt(dGhost);
+    /* never leave an orphan atom closer to an existing one than a bond length */
+    if(atomHit(g,-1,BL*0.55)>=0){dGhost=null;render();return;}
+    draft.a.push([g.x,g.y,"",dEl]);
     if(!addBond(i,n,dBond))draft.a.pop();
   }
   dGhost=null;render();scheduleSave();
 }
 function finishDraft(){
-  const d=draft;
+  if(innerWidth<760&&vb.w<460){vb={x:0,y:0,w:1000,h:700};applyView();}
+  const d=draft,editId=draftEdit;
+  eraseMode=false;draftEdit=null;syncErase();
   if(!d||!d.a.length){drawMode=false;draft=null;dGrab=null;dGhost=null;dHover=-1;buildPalette();render();return;}
   /* every atom gets its label: carbons stay bare, heteroatoms carry their hydrogen count */
   d.a.forEach((a,i)=>{a[2]=draftLabel(d,i)});
@@ -609,17 +1300,27 @@ function finishDraft(){
   const xs=d.a.map(a=>a[0]),ys=d.a.map(a=>a[1]);
   const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
   const mol={a:d.a.map(a=>[a[0]-cx,a[1]-cy,a[2],a[3]]),b:d.b.map(b=>[b[0],b[1],b[2]]),f:draftFormulaFor(d)};
-  const it={id:uid++,type:"drawn",mol,x:500,y:330,s:+med.toFixed(1),label:"",o:1};
-  const e=molExtent(mol)*it.s;
-  const spot=freeSpot(e*2,e*2);
-  it.x=Math.round(spot.x);it.y=Math.round(spot.y);
-  items.push(it);sel=it.id;buildPalette();render();scheduleSave();
+  const ex=editId?items.find(i=>i.id===editId):null;
+  if(ex){
+    /* editing an existing molecule: keep its place, name and label */
+    snapItems();
+    ex.type="drawn";ex.mol=mol;delete ex.mi;delete ex.zw; /* keep the size chosen before editing */
+    ex.x=Math.round(cx);ex.y=Math.round(cy);
+    sel=ex.id;
+  }else{
+    const it={id:uid++,type:"drawn",mol,x:500,y:330,s:+med.toFixed(1),label:"",o:1};
+    const e=molExtent(mol)*it.s;
+    const spot=freeSpot(e*2,e*2);
+    it.x=Math.round(spot.x);it.y=Math.round(spot.y);
+    items.push(it);sel=it.id;
+  }
+  buildPalette();render();scheduleSave();
   if(innerWidth<760)panel.classList.add("open");
 }
 /* the formula of a structure while it is still a draft */
 function draftFormulaFor(d){
   const c={};
-  d.a.forEach((a,i)=>{const el=a[3];c[el]=(c[el]||0)+1;let used=0;d.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=b[2]});
+  d.a.forEach((a,i)=>{const el=a[3];c[el]=(c[el]||0)+1;let used=0;d.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=bo(b)});
     const h=Math.max(0,(VAL[el]||4)-used);if(h)c.H=(c.H||0)+h;});
   let s="";
   if(c.C){s+="C"+(c.C>1?c.C:"");delete c.C;}
@@ -629,15 +1330,25 @@ function draftFormulaFor(d){
 }
 function draftInner(){
   const out=[],labs=draft.a.map((a,i)=>atomLabel(i));
-  draft.b.forEach(b=>{
+  const inn=inwardNormals(draft.a,draft.b);
+  draft.b.forEach((b,bi)=>{
     const p=draft.a[b[0]],q=draft.a[b[1]];
     const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux;
     const s1=labs[b[0]]?17:0,s2=labs[b[1]]?17:0;
     const x1=p[0]+ux*s1,y1=p[1]+uy*s1,x2=q[0]-ux*s2,y2=q[1]-uy*s2;
     const ln=o=>`<line x1="${(x1+px*o).toFixed(1)}" y1="${(y1+py*o).toFixed(1)}" x2="${(x2+px*o).toFixed(1)}" y2="${(y2+py*o).toFixed(1)}" stroke="#1d1d1f" stroke-width="3.2" stroke-linecap="round"/>`;
     if(b[2]<=1)out.push(ln(0));
-    else if(b[2]===2){out.push(ln(-3.6));out.push(ln(3.6));}
-    else{out.push(ln(0));out.push(ln(-6.5));out.push(ln(6.5));}
+    else if(b[2]===2){
+      const ip=inn[bi];
+      if(ip){ /* ring double bond, same look as the database molecules: axis line + inner line inside the ring */
+        out.push(ln(0));
+        const t=0.17,o=6.2,ix1=x1+(x2-x1)*t+ip.px*o,iy1=y1+(y2-y1)*t+ip.py*o,ix2=x2-(x2-x1)*t+ip.px*o,iy2=y2-(y2-y1)*t+ip.py*o;
+        out.push(`<line x1="${ix1.toFixed(1)}" y1="${iy1.toFixed(1)}" x2="${ix2.toFixed(1)}" y2="${iy2.toFixed(1)}" stroke="#1d1d1f" stroke-width="3.2" stroke-linecap="round"/>`);
+      } else {out.push(ln(-3.6));out.push(ln(3.6));}
+    }
+    else if(b[2]===3){out.push(ln(0));out.push(ln(-6.5));out.push(ln(6.5));}
+    else if(b[2]===4){out.push(`<polygon points="${(x1+px*1).toFixed(1)},${(y1+py*1).toFixed(1)} ${(x2+px*7).toFixed(1)},${(y2+py*7).toFixed(1)} ${(x2-px*7).toFixed(1)},${(y2-py*7).toFixed(1)}" fill="#1d1d1f"/>`);}
+    else{for(let k=1;k<=6;k++){const t=k/6.4,w=1+t*6.5;out.push(`<line x1="${(x1+(x2-x1)*t+px*w).toFixed(1)}" y1="${(y1+(y2-y1)*t+py*w).toFixed(1)}" x2="${(x1+(x2-x1)*t-px*w).toFixed(1)}" y2="${(y1+(y2-y1)*t-py*w).toFixed(1)}" stroke="#1d1d1f" stroke-width="2.4" stroke-linecap="round"/>`);}}
   });
   if(dGhost&&dGrab!=null){
     const A=draft.a[dGrab];
@@ -654,17 +1365,78 @@ function draftInner(){
   return out.join("");
 }
 function drawLabel(it){
-  if(!it.label)return null;
+  if(!it.label||isAnno(it))return null;
   const mm=molOf(it);
   const off=(mm?molExtent(mm)*0.96:(EXT[it.type]||50))*it.s+22;
   const t=el("text",{x:it.x,y:it.y+off,"text-anchor":"middle","font-size":17,"font-family":"system-ui,sans-serif",fill:it.labColor||"#3a3a44",opacity:.95,"font-weight":600});
   t.textContent=it.label;return t;
 }
+/* zwitterion (pH 7): NH₂ → NH₃⁺ and the carboxyl OH → O− */
+const zwCache=new WeakMap();
+function zwitterion(m){
+  if(zwCache.has(m))return zwCache.get(m);
+  const a=m.a.map(x=>[...x]);
+  let nh=a.findIndex(x=>x[2]==="NH₂");
+  if(nh<0)nh=a.findIndex(x=>x[2]==="NH2");
+  if(nh<0){zwCache.set(m,m);return m;}
+  a[nh][2]="NH₃⁺";
+  const dbl=new Set(m.b.filter(b=>b[2]===2).map(b=>b[1]).concat(m.b.filter(b=>b[2]===2).map(b=>b[0])));
+  const acid=m.b.find(b=>{
+    const i=b[0],j=b[1];
+    const oi=a[i][2]==="OH"?i:(a[j][2]==="OH"?j:-1);
+    const ci=oi===i?j:i;
+    return oi>=0&&dbl.has(ci);
+  });
+  if(acid){const oi=a[acid[0]][2]==="OH"?acid[0]:acid[1];a[oi][2]="O−";}
+  const out={...m,a,__p:null};
+  zwCache.set(m,out);
+  return out;
+}
 function drawItem(it){
-  const g=el("g",{transform:`translate(${it.x} ${it.y}) scale(${it.s})`,opacity:it.o??1});
+  if(it.type==="frame"){
+    const g=el("g",{transform:`translate(${it.x} ${it.y})`,opacity:it.o??1});
+    g.appendChild(el("rect",{x:-it.w/2,y:-it.h/2,width:it.w,height:it.h,fill:"none",stroke:it.labColor||"#3a3a44","stroke-width":2.5,rx:6}));
+    if(it.label){const t=el("text",{x:-it.w/2+10,y:-it.h/2+22,"font-size":16,"font-family":"system-ui,sans-serif","font-weight":600,fill:it.labColor||"#3a3a44"});t.textContent=it.label;g.appendChild(t);}
+    return g;
+  }
+  if(it.type==="arrow"){
+    const g=el("g",{transform:`translate(${it.x} ${it.y})`,opacity:it.o??1});
+    const a=(it.ang||0)*Math.PI/180,L=it.len||140,x2=L*Math.cos(a),y2=L*Math.sin(a);
+    const col=it.labColor||"#3a3a44";
+    const head=(hx0,hy0,hx1,hy1)=>{
+      const ang=Math.atan2(hy1-hy0,hx1-hx0),u=13;
+      const bx=hx1-u*Math.cos(ang),by=hy1-u*Math.sin(ang),s2=6.5;
+      return `${hx1},${hy1} ${bx-s2*Math.sin(ang)},${by+s2*Math.cos(ang)} ${bx+s2*Math.sin(ang)},${by-s2*Math.cos(ang)}`;
+    };
+    if(it.kind==="eq"){
+      /* equilibrium: two opposing half arrows, the upper pointing forward */
+      const ux=Math.sin(a),uy=-Math.cos(a),o=5.5;
+      const ax=ux*o,ay=uy*o;
+      g.appendChild(el("line",{x1:ax,y1:ay,x2:x2+ax,y2:y2+ay,stroke:col,"stroke-width":3,"stroke-linecap":"round"}));
+      g.appendChild(el("polygon",{points:head(ax,ay,x2+ax,y2+ay),fill:col}));
+      g.appendChild(el("line",{x1:-ax,y1:-ay,x2:x2-ax,y2:y2-ay,stroke:col,"stroke-width":3,"stroke-linecap":"round"}));
+      g.appendChild(el("polygon",{points:head(x2-ax,y2-ay,-ax,-ay),fill:col}));
+    }else{
+      g.appendChild(el("line",{x1:0,y1:0,x2:x2,y2:y2,stroke:col,"stroke-width":3,"stroke-linecap":"round"}));
+      g.appendChild(el("polygon",{points:head(0,0,x2,y2),fill:col}));
+    }
+    if(it.note){
+      const q=arrowNotePos({...it,x:0,y:0,ang:it.ang||0,len:L});
+      const t=el("text",{x:q.x,y:q.y,"text-anchor":"middle","dominant-baseline":"central","font-size":it.s||17,"font-family":"system-ui,sans-serif","font-weight":600,fill:col});
+      t.textContent=it.note;g.appendChild(t);
+    }
+    return g;
+  }
+  if(it.type==="note"){
+    const g=el("g",{transform:`translate(${it.x} ${it.y})`,opacity:it.o??1});
+    const t=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"central","font-size":it.s||22,"font-family":"system-ui,sans-serif","font-weight":600,fill:it.labColor||"#3a3a44"});
+    t.textContent=it.text||"";g.appendChild(t);
+    return g;
+  }
+  const g=el("g",{transform:`translate(${it.x} ${it.y}) rotate(${it.rot||0}) scale(${it.s})`,opacity:it.o??1});
   const inner=el("g");
-  if(it.type==="mol"&&MOLDATA[it.mi]){inner.innerHTML=MOLSVG(MOLDATA[it.mi]);}
-  else if(it.type==="drawn"&&it.mol&&it.mol.a.length){inner.innerHTML=MOLSVG(it.mol);}
+  if(it.type==="mol"&&MOLDATA[it.mi]){inner.innerHTML=MOLSVG(it.zw?zwitterion(MOLDATA[it.mi]):MOLDATA[it.mi],1,{len:showBondLen,ang:showBondAng});}
+  else if(it.type==="drawn"&&it.mol&&it.mol.a.length){inner.innerHTML=MOLSVG(it.mol,1,{len:showBondLen,ang:showBondAng});}
   else if(PR[it.type]){inner.innerHTML="<g>"+PR[it.type].draw()+"</g>";}
   g.appendChild(inner);
   return g;
@@ -673,21 +1445,41 @@ function render(){
   /* the stage keeps a stable background, item layer and draft layer:
      replacing the layers must not remove the element under the pointer, or the browser cancels the drag */
   if(!document.getElementById("stageItems")){
-    stage.innerHTML='<rect id="stageBg" x="0" y="0" width="1000" height="700" fill="#ffffff"/><g id="stageItems"></g><g id="draft" style="pointer-events:none"></g>';
+    stage.innerHTML='<rect id="stageBg" x="0" y="0" width="1000" height="700" fill="#ffffff"/><g id="stageGrid" pointer-events="none"></g><g id="stageGuide" pointer-events="none"></g><g id="stageItems"></g><g id="draft" style="pointer-events:none"></g>';
   }
   const layer=document.getElementById("stageItems");
   layer.innerHTML="";
   items.forEach(it=>{
+    if(drawMode&&draftEdit===it.id)return; /* the molecule being edited is shown in the draft layer instead */
     const g=drawItem(it);g.dataset.id=it.id;
-    if(it.id===sel){const mm2=molOf(it);const e=(mm2?molExtent(mm2):58/it.s)+10/it.s;const b=el("rect",{x:-e,y:-e,width:e*2,height:e*2,fill:"none",stroke:"#2383e2","stroke-width":1.4/it.s,"stroke-dasharray":`${5/it.s} ${4/it.s}`,rx:6/it.s});g.appendChild(b);}
+    if(it.id===sel){
+      if(isAnno(it)){
+        const bb=annoBox(it);
+        g.appendChild(el("rect",{x:bb.x-it.x-4,y:bb.y-it.y-4,width:bb.w+8,height:bb.h+8,fill:"none",stroke:"#2383e2","stroke-width":1.6,"stroke-dasharray":"5 4",rx:6}));
+      }else{
+        const mm2=molOf(it);const e=(mm2?molExtent(mm2):58/it.s)+10/it.s;
+        g.appendChild(el("rect",{x:-e,y:-e,width:e*2,height:e*2,fill:"none",stroke:"#2383e2","stroke-width":1.4/it.s,"stroke-dasharray":`${5/it.s} ${4/it.s}`,rx:6/it.s}));
+      }
+    }
     layer.appendChild(g);
-    const lb=drawLabel(it);if(lb)layer.appendChild(lb);
+    const reveal=showLabels||(quizOn&&quizReveal.has(it.id));
+    if(reveal){const lb=drawLabel(it);if(lb)layer.appendChild(lb);}
   });
+  const gr=document.getElementById("stageGrid");
+  if(gr){let s="";if(gridOn){for(let x=0;x<=1000;x+=50)s+=`<line x1="${x}" y1="0" x2="${x}" y2="700" stroke="#d9d9d6" stroke-width="0.6"/>`;for(let y=0;y<=700;y+=50)s+=`<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="#d9d9d6" stroke-width="0.6"/>`;}
+    gr.innerHTML=s;}
+  const vg=document.getElementById("stageGuide");
+  if(vg){vg.innerHTML=`<line x1="0" y1="350" x2="1000" y2="350" stroke="#e2e2de" stroke-width="0.5" stroke-dasharray="8 6"/><line x1="500" y1="0" x2="500" y2="700" stroke="#e2e2de" stroke-width="0.5" stroke-dasharray="8 6"/>`;}
   document.getElementById("draft").innerHTML=draft?draftInner():"";
   const fmEl=document.getElementById("dFormula");if(fmEl&&draft)fmEl.textContent=draftFormula()||"—";
   const tb=document.getElementById("tbDraw");
   if(tb)tb.textContent=drawMode?(draft&&draft.a.length?"✓ Done — save drawing":"Stop drawing"):"✎ Draw structure";
   syncPanel();
+  if(innerWidth<760&&!panel.querySelector(".pclose")){
+    const b=document.createElement("button");b.className="pclose";b.textContent="✕ Done";
+    b.onclick=()=>{panel.classList.remove("open");sel=null;render();};
+    panel.prepend(b);
+  }
 }
 function buildPalette(){
   palette.innerHTML="";
@@ -714,7 +1506,8 @@ function buildPalette(){
       dw.appendChild(cap("Atom"));
       dw.appendChild(chips(DRAW_ELS.map(e=>({k:e,v:e})),()=>dEl,v=>dEl=v));
       dw.appendChild(cap("Bond"));
-      dw.appendChild(chips([{k:1,v:"single"},{k:2,v:"double"},{k:3,v:"triple"}],()=>dBond,v=>dBond=v));
+      dw.appendChild(chips([{k:1,v:"single"},{k:2,v:"double"},{k:3,v:"triple"},{k:4,v:"wedge"},{k:5,v:"dash"}],()=>dBond,v=>dBond=v));
+      {const zb=document.createElement("button");zb.className="btn";zb.style.cssText="font-size:10.5px;padding:4px 8px;width:100%;margin-top:4px";zb.textContent="Wedge = towards you, dash = away";zb.onclick=()=>setStatus("Wedge bonds point out of the plane — dash bonds point in. Use them for stereochemistry.");dw.appendChild(zb);}
       const row=document.createElement("div");row.style.cssText="display:flex;gap:5px;margin-top:8px";
       const u=document.createElement("button");u.className="btn";u.textContent="↶ Undo";u.style.cssText="flex:1;font-size:11px;padding:4px 6px";
       u.onclick=()=>undoDraft();
@@ -724,10 +1517,15 @@ function buildPalette(){
       const fm=document.createElement("div");fm.id="dFormula";fm.style.cssText="margin:8px 2px 0;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--rool-foreground,#1d1d1f)";fm.textContent=draftFormula()||"—";
       dw.appendChild(fm);
       const hh2=document.createElement("p");hh2.className="hint";hh2.style.cssText="font-size:10px;line-height:1.35;margin:6px 2px 0";
-      hh2.textContent="Drag from an atom into empty space to grow the chain — the new bond snaps to 120°, so rings and zig-zags close cleanly. Drag onto another atom to close a ring. Click a bond to cycle single / double / triple. Shift+click an atom to delete it. Hydrogens fill in by valence.";
+      hh2.textContent="Drag from an atom into empty space to grow the chain — the new bond snaps to 120°, so rings and zig-zags close cleanly. Drag onto another atom to close a ring. Click a bond to cycle single / double / triple; pick wedge or dash to show stereochemistry. Shift+click an atom to delete it, or switch on Erase in the top bar and click atoms or bonds to remove them. Hydrogens fill in by valence.";
       dw.appendChild(hh2);
     }
     palette.appendChild(dw);
+    const sc=document.createElement("h2");sc.textContent="Import";palette.appendChild(sc);
+    const imp=document.createElement("button");imp.className="btn";imp.id="btnSmiles";imp.style.cssText="width:100%;font-size:11.5px;padding:6px";imp.textContent="⌬ Import SMILES…";
+    imp.onclick=importSMILESDialog;
+    palette.appendChild(imp);
+    annoSection();
 
     const search=document.createElement("input");
     search.type="search";search.className="psearch";search.placeholder="Search molecule…";search.id="psearch";
@@ -760,27 +1558,94 @@ function buildPalette(){
         d.onclick=()=>add(k);row.appendChild(d);
       });
     };
+    section("Bonds, helices & folds",["helix2","sheet","helix","bond"]);
+    groupSection();
+    section("Enzymes (famous structures)",ENZYME_ORDER);
     section("Figures",MOL_ORDER);
     section("Particles",PART_ORDER);
     return;
   }
   const h=document.createElement("h2");h.textContent="";palette.appendChild(h);
+  const ct=document.createElement("h2");ct.textContent="Cell types";palette.appendChild(ct);
+  const pick=document.createElement("select");pick.id="selCellType";pick.className="btn";
+  pick.style.cssText="width:100%;font-size:11.5px;padding:5px 6px;margin:0 0 8px";
+  const o0=document.createElement("option");o0.value="";o0.textContent="Cell type…";pick.appendChild(o0);
+  CELL_TYPES.forEach(([grp,arr])=>{
+    const og=document.createElement("optgroup");og.label=grp;
+    arr.forEach(([k,lab])=>{const o=document.createElement("option");o.value=k;o.textContent=lab;og.appendChild(o);});
+    pick.appendChild(og);
+  });
+  pick.onchange=()=>{if(pick.value){add(pick.value);pick.value="";}};
+  palette.appendChild(pick);
+  const hh=document.createElement("h2");hh.textContent="Organelles & cells";palette.appendChild(hh);
   CELL_ORDER.forEach(k=>{
     const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
     d.innerHTML=`<svg viewBox="-70 -70 140 140">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
     d.onclick=()=>add(k);
     palette.appendChild(d);
   });
+  {const rh=document.createElement("h2");rh.textContent="Plasma membrane receptors";palette.appendChild(rh);
+   const hint=document.createElement("p");hint.className="hint";hint.style.cssText="font-size:10px;margin:0 0 6px";hint.textContent="Choose a receptor, then drag it onto a cell — it snaps to the membrane and turns to face outwards.";palette.appendChild(hint);
+   const rw=document.createElement("div");rw.className="prow";palette.appendChild(rw);
+   RECEPTOR_ORDER.forEach(k=>{
+     const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
+     d.innerHTML=`<svg viewBox="-74 -74 148 148">${PR[k].draw()}</svg><span>${PR[k].label}</span>`;
+     d.onclick=()=>add(k);
+     rw.appendChild(d);
+   });}
+  annoSection();
+}
+function annoSection(){
+  const h=document.createElement("h2");h.textContent="Annotate";palette.appendChild(h);
+  const row=document.createElement("div");row.className="prow";palette.appendChild(row);
+  const ico={
+    note:'<text x="0" y="2" text-anchor="middle" dominant-baseline="central" font-size="52" font-weight="700" fill="#3a3a44">Aa</text>',
+    arrow:'<line x1="-44" y1="14" x2="22" y2="14" stroke="#3a3a44" stroke-width="10" stroke-linecap="round"/><polygon points="46,14 16,0 16,28" fill="#3a3a44"/><line x1="-30" y1="-22" x2="34" y2="-22" stroke="#3a3a44" stroke-width="9" stroke-linecap="round"/><polygon points="-50,-22 -22,-35 -22,-9" fill="#3a3a44"/>',
+    frame:'<rect x="-46" y="-30" width="92" height="60" rx="8" fill="none" stroke="#2383e2" stroke-width="9"/>',
+    rxn:'<line x1="-44" y1="-10" x2="16" y2="-10" stroke="#3a3a44" stroke-width="10" stroke-linecap="round"/><polygon points="46,-10 14,-24 14,4" fill="#3a3a44"/><line x1="44" y1="18" x2="-16" y2="18" stroke="#3a3a44" stroke-width="10" stroke-linecap="round"/><polygon points="-46,18 -14,4 -14,32" fill="#3a3a44"/>'
+  };
+  Object.keys(ANNO).forEach(k=>{
+    const d=document.createElement("div");d.className="pitem";d.dataset.t=k;
+    d.innerHTML=`<svg viewBox="-60 -60 120 120">${ico[k]}</svg><span>${ANNO[k]}</span>`;
+    d.onclick=()=>addAnnot(k);row.appendChild(d);
+  });
+}
+function addGroup(i){
+  const g=GROUPS[i];if(!g)return;
+  snapItems();
+  const s=innerWidth<760?BL*1.5:BL*0.8;
+  const mol={a:g.a.map(x=>x.slice()),b:g.b.map(x=>x.slice()),f:g.f};
+  const e=molExtent(mol)*s;
+  const p=freeSpot(e*2,e*2);
+  const it={id:uid++,type:"drawn",mol,x:Math.round(p.x),y:Math.round(p.y),s:+s.toFixed(1),label:g.n,o:1};
+  items.push(it);sel=it.id;render();scheduleSave();
+  if(innerWidth<760)panel.classList.add("open");
+}
+function groupSection(){
+  const mk=(title,cat)=>{
+    const hh=document.createElement("h2");hh.textContent=title;palette.appendChild(hh);
+    const row=document.createElement("div");row.className="prow";palette.appendChild(row);
+    GROUPS.forEach((g,i)=>{
+      if(g.cat!==cat)return;
+      const d=document.createElement("div");d.className="pitem molitem";
+      d.innerHTML=`<svg viewBox="-80 -80 160 160">${molThumb(g)}</svg><span>${g.n}</span>`;
+      d.onclick=()=>addGroup(i);
+      row.appendChild(d);
+    });
+  };
+  mk("Functional groups","fg");
+  mk("Catalytic side chains (enzymes)","aa");
 }
 function addMol(i){
   const m=MOLDATA[i],e=molExtent(m);
-  const sc=22;
+  const sc=innerWidth<760?88:22;
   const p=freeSpot(e*sc*2,e*sc*2);
   const it={id:uid++,type:"mol",mi:i,x:Math.round(p.x),y:Math.round(p.y),s:sc,label:"",o:1};
   items.push(it);sel=it.id;render();scheduleSave();
   if(innerWidth<760)panel.classList.add("open");
 }
 function box(it){
+  if(isAnno(it))return annoBox(it);
   const mm=molOf(it);
   const e=mm?molExtent(mm):(EXT[it.type]||50);
   return {x:it.x-e*it.s,y:it.y-e*it.s,w:2*e*it.s,h:2*e*it.s};
@@ -797,88 +1662,460 @@ function freeSpot(w,h){
   return {x:120+Math.random()*760,y:120+Math.random()*460};
 }
 function add(type){
-  const s=type==="cell"?1.7:1.1,e=(EXT[type]||50)*s*2;
+  snapItems();
+  const s=type==="cell"?1.7:CELL_TYPE_KEYS.includes(type)?1.45:1.1,e=(EXT[type]||50)*s*2;
   const p=freeSpot(e,e);
   const it={id:uid++,type,x:Math.round(p.x),y:Math.round(p.y),s,label:"",o:1};
   items.push(it);sel=it.id;render();scheduleSave();
   if(innerWidth<760)panel.classList.add("open");
 }
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawMode)finishDraft();});
+function syncErase(){
+  const b=document.getElementById("btnErase");if(b)b.setAttribute("aria-pressed",eraseMode?"true":"false");
+  const tb=document.getElementById("tbDraw");
+  if(tb)tb.textContent=drawMode?(draft&&draft.a.length?(draftEdit?"✓ Done — save changes":"✓ Done — save drawing"):"Stop drawing"):"✎ Draw structure";
+}
+document.getElementById("btnErase").onclick=()=>{
+  eraseMode=!eraseMode;buildPalette();render();syncErase();
+  setStatus(eraseMode?(drawMode?"Erase: click an atom or a bond to remove it.":"Erase: click a cell, organelle, molecule, atom or bond to remove it."):"Erase off.");
+};
+document.getElementById("btnUndo").onclick=()=>doUndo();
+function syncBondToggles(){
+  const a=document.getElementById("btnBondLen"),b=document.getElementById("btnBondAng");
+  if(a)a.setAttribute("aria-pressed",showBondLen?"true":"false");
+  if(b)b.setAttribute("aria-pressed",showBondAng?"true":"false");
+}
+document.getElementById("btnBondLen").onclick=()=>{
+  showBondLen=!showBondLen;syncBondToggles();render();
+  setStatus(showBondLen?"Bond lengths shown in pm (standard values, as in PubChem records).":"Bond lengths hidden.");
+};
+document.getElementById("btnBondAng").onclick=()=>{
+  showBondAng=!showBondAng;syncBondToggles();render();
+  setStatus(showBondAng?"Bond angles shown in degrees (sp³ 109.5°, sp² 120°, sp 180°).":"Bond angles hidden.");
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&drawMode)finishDraft();
+  if((e.key==="Delete"||e.key==="Backspace")&&!drawMode&&document.activeElement&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    if(sel!=null&&items.some(i=>i.id===sel)){e.preventDefault();snapItems();items=items.filter(i=>i.id!==sel);sel=null;render();scheduleSave();}
+    return;
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!drawMode&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))){
+    e.preventDefault();doUndo();
+  }
+});
+function isCellLike(t){return CELL_ORDER.includes(t)||CELL_TYPE_KEYS.includes(t);}
+/* a receptor dropped near a cell snaps to its membrane and turns so the extracellular side faces out */
+function snapReceptorToCell(it){
+  if(!RECEPTOR_ORDER.includes(it.type))return false;
+  let best=null;
+  items.forEach(c=>{
+    if(c.id===it.id||!isCellLike(c.type))return;
+    const b=box(c),cx=b.x+b.w/2,cy=b.y+b.h/2,rx=Math.max(10,b.w/2),ry=Math.max(10,b.h/2);
+    const u=(it.x-cx)/rx,v=(it.y-cy)/ry,n=Math.hypot(u,v);
+    if(n<0.55||n>1.75)return;
+    const gx=(it.x-cx)/(rx*rx),gy=(it.y-cy)/(ry*ry);
+    const th=Math.atan2(gy,gx),ux=Math.cos(th),uy=Math.sin(th);
+    const t=1/Math.sqrt((ux/rx)**2+(uy/ry)**2);
+    const px=cx+t*ux,py=cy+t*uy,d=Math.hypot(px-it.x,py-it.y);
+    if(!best||d<best.d)best={d,px,py,rot:th*180/Math.PI+90};
+  });
+  if(!best||best.d>90)return false;
+  it.x=Math.round(best.px);it.y=Math.round(best.py);it.rot=Math.round(best.rot*10)/10;
+  return true;
+}
 let drag=null;
+/* erase one atom or one bond inside a molecule that was drawn, leaving the rest of it */
+function eraseInDrawn(it,pt){
+  const m=it.mol;if(!m||!m.a.length)return false;
+  const lx=(pt.x-it.x)/it.s,ly=(pt.y-it.y)/it.s,tol=15/it.s;
+  let ah=-1,best=tol;
+  m.a.forEach((a,i)=>{const d=Math.hypot(a[0]-lx,a[1]-ly);if(d<best){best=d;ah=i;}});
+  if(ah>=0){
+    snapItems();
+    m.a.splice(ah,1);
+    m.b=m.b.filter(b=>b[0]!==ah&&b[1]!==ah).map(b=>[b[0]>ah?b[0]-1:b[0],b[1]>ah?b[1]-1:b[1],b[2]]);
+    m.f=molFormula(m);render();scheduleSave();return true;
+  }
+  let bh=-1,bd=tol;
+  m.b.forEach((b,i)=>{
+    const A=m.a[b[0]],B=m.a[b[1]];if(!A||!B)return;
+    const dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy||1;
+    let t=((lx-A[0])*dx+(ly-A[1])*dy)/L2;t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(lx-(A[0]+t*dx),ly-(A[1]+t*dy));if(d<bd){bd=d;bh=i;}
+  });
+  if(bh>=0){snapItems();m.b.splice(bh,1);m.f=molFormula(m);render();scheduleSave();return true;}
+  return false;
+}
+/* formula with implied hydrogens, for a stored molecule (same rules as the editor) */
+function molFormula(m){
+  const c={};
+  m.a.forEach((a,i)=>{const el=a[3]||"C";c[el]=(c[el]||0)+1;let used=0;m.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=(b[2]>3?1:b[2]);});
+    const h=Math.max(0,(VAL[el]||4)-used);if(h)c.H=(c.H||0)+h;});
+  let out="";
+  if(c.C){out+="C"+(c.C>1?c.C:"");delete c.C;}
+  if(c.H){out+="H"+(c.H>1?c.H:"");delete c.H;}
+  Object.keys(c).sort().forEach(el=>{out+=el+(c[el]>1?c[el]:"")});
+  return out.replace(/(\d+)/g,n=>n.split("").map(d=>"₀₁₂₃₄₅₆₇₈₉"[+d]).join(""));
+}
 stage.addEventListener("pointerdown",e=>{
-  if(drawMode){drawDown(e);return;}
+  if(eraseMode&&!drawMode){
+    const g=e.target.closest("g[data-id]");
+    let it=g?items.find(i=>i.id===+g.dataset.id):null;
+    if(!it){ /* clicked bare space inside a molecule's box: hit-test the largest drawn molecule there */
+      const pt=toSvg(e);
+      it=items.slice().reverse().find(i=>{const b=box(i);return pt.x>=b.x&&pt.x<=b.x+b.w&&pt.y>=b.y&&pt.y<=b.y+b.h&&molOf(i);});
+    }
+    if(it){
+      const pt=toSvg(e);
+      if(!(it.type==="drawn"&&eraseInDrawn(it,pt))){snapItems();items=items.filter(i=>i.id!==it.id);if(sel===it.id)sel=null;render();scheduleSave();}
+    }
+    e.preventDefault();return;
+  }
+  if(drawMode){try{stage.setPointerCapture(e.pointerId)}catch(_){}drawDown(e);return;}
   const g=e.target.closest("g[data-id]");
-  if(g){sel=+g.dataset.id;const it=items.find(i=>i.id===sel);
-    const pt=toSvg(e);drag={id:sel,dx:pt.x-it.x,dy:pt.y-it.y};
+  if(g){sel=+g.dataset.id;if(quizOn){quizReveal.add(sel);render();}const it=items.find(i=>i.id===sel);
+    const pt=toSvg(e);snapItems();
+    /* organelles and cells: pull the edge to resize, touch the middle to move */
+    if(PR[it.type]&&it.type!=="note"){
+      const inner=g.firstElementChild;
+      let lx=(pt.x-it.x)/it.s,ly=(pt.y-it.y)/it.s,r=0,d=Math.hypot(lx,ly);
+      if(inner&&inner.getBBox){
+        const b=inner.getBBox(),hw=Math.max(8,b.width/2),hh=Math.max(8,b.height/2);
+        r=Math.hypot((lx-(b.x+hw))/hw,(ly-(b.y+hh))/hh);
+      }else{
+        const R=EXT[it.type]||50;r=d/R;
+      }
+      if(r>0.74&&r<1.55){drag={id:sel,mode:"size",d0:d,s0:it.s};stage.setPointerCapture(e.pointerId);render();
+        if(innerWidth<760)panel.classList.add("open");return;}
+    }
+    drag={id:sel,dx:pt.x-it.x,dy:pt.y-it.y};
     stage.setPointerCapture(e.pointerId);render();
     if(innerWidth<760)panel.classList.add("open");}
-  else {sel=null;render();}
+  else {sel=null;if(innerWidth<760)panel.classList.remove("open");render();}
 });
-stage.addEventListener("pointermove",e=>{
+/* pointer capture keeps the drag alive when the pointer leaves the canvas, so a stroke never breaks mid-way */
+window.addEventListener("pointermove",e=>{
   if(drawMode){drawMove(e);return;}
   if(!drag)return;const it=items.find(i=>i.id===drag.id);if(!it)return;
-  const pt=toSvg(e);it.x=Math.round(pt.x-drag.dx);it.y=Math.round(pt.y-drag.dy);render();
+  const pt=toSvg(e);
+  if(drag.mode==="size"){
+    const D=Math.hypot(pt.x-it.x,pt.y-it.y),D0=drag.d0*drag.s0;
+    if(D0>0.01)it.s=Math.max(0.05,Math.min(8,Math.round(drag.s0*D/D0*100)/100));
+    render();if(document.getElementById("fSize")){const sl=document.getElementById("fSize");if(sl)sl.value=it.s;}
+    return;
+  }
+  it.x=Math.round(pt.x-drag.dx);it.y=Math.round(pt.y-drag.dy);
+  if(!snapReceptorToCell(it))delete it.rot;
+  render();
 });
-stage.addEventListener("pointerup",e=>{if(drawMode){drawUp();return;}if(drag){drag=null;scheduleSave();}});
-stage.addEventListener("pointercancel",()=>{if(drawMode){dGrab=null;dGhost=null;render();}drag=null;});
-function toSvg(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*700};}
+function endPointer(){
+  if(drawMode){if(dGrab!=null||dTap)drawUp();return;}
+  if(drag){const it=items.find(i=>i.id===drag.id);if(it&&!snapReceptorToCell(it))delete it.rot;drag=null;render();scheduleSave();}
+}
+window.addEventListener("pointerup",endPointer);
+window.addEventListener("pointercancel",()=>{if(drawMode){dGrab=null;dGhost=null;dTap=null;dHover=-1;render();}drag=null;});
+window.addEventListener("blur",()=>{if(drawMode&&(dGrab!=null||dTap))drawUp();});
+function toSvg(e){const r=stage.getBoundingClientRect();return{x:vb.x+(e.clientX-r.left)/r.width*vb.w,y:vb.y+(e.clientY-r.top)/r.height*vb.h};}
 function syncPanel(){
   const it=items.find(i=>i.id===sel);
   if(!it){panel.innerHTML=`<label>Nothing selected</label><p class="hint">Choose an item in the list on the left — or a figure under “Figures”. Drag the drawing to move it. Select it to change its name and size.</p><p class="hint"><b>Database:</b> ${MOLDATA.length} well-known biomolecules, drawn as skeletal formulas (bond-line). Carbon atoms are corners; heteroatoms carry their symbol.</p><p class="hint"><b>Draw your own:</b> press “✎ Draw structure” and drag from atom to atom. New bonds snap to 120°, and each atom accepts only as many bonds as its valence allows. Particles — quarks, electron, proton, neutron and photons — are under “Particles”.</p><p class="hint"><b>Export:</b> PNG saves an image, SVG saves the vector. The drawing is saved automatically on this device.</p>`;return;}
+  if(it.type==="note"){
+    panel.innerHTML=`
+      <div class="molhead"><b>Note</b><p class="molmeta">Text on the canvas</p></div>
+      <label>Text</label><input type="text" id="nText" value="${(it.text||"").replace(/"/g,"&quot;")}" placeholder="Write a label…">
+      <label>Font size</label><input type="range" id="nSize" min="10" max="72" step="1" value="${it.s||22}">
+      <label>Colour</label><div class="swatches">${["#3a3a44","#2383e2","#d9684a","#4f9c5c","#8d6bb8"].map(c=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
+      <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDel">Delete</button></div>`;
+    panel.querySelector("#nText").oninput=e=>{it.text=e.target.value;render();scheduleSave();};
+    panel.querySelector("#nSize").oninput=e=>{it.s=+e.target.value;render();scheduleSave();};
+    panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
+    panel.querySelector("#fDel").onclick=()=>{snapItems();items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
+    return;
+  }
+  if(it.type==="arrow"){
+    const eq=it.kind==="eq";
+    const presets=[["Δhν","light"],["ΔT","temperature"],["ΔP","pressure"],["enzyme","enzyme"],["Mg²⁺","ion"]];
+    panel.innerHTML=`
+      <div class="molhead"><b>${eq?"Equilibrium arrow":"Reaction arrow"}</b><p class="molmeta">Drag to move · notation is written above the arrow</p></div>
+      <label>Type</label>
+      <div class="prow" style="margin:0 0 6px">
+        <button class="btn" id="kFwd" style="${eq?"opacity:.55":""}">→ Forward</button>
+        <button class="btn" id="kEq" style="${eq?"":"opacity:.55"}">⇌ Equilibrium</button>
+      </div>
+      <label>Above the arrow (catalysts, light, ΔT…)</label>
+      <input type="text" id="aNote" value="${(it.note||"").replace(/"/g,"&quot;")}" placeholder="e.g. Δhν · ATP → ADP + Pi · enzyme">
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px">${presets.map(([v,t])=>`<button class="btn" data-note="${v}" title="${t}" style="padding:2px 8px;font-size:12px">${v}</button>`).join("")}</div>
+      <label>Notation size</label><input type="range" id="aS" min="10" max="40" step="1" value="${it.s||17}">
+      <label>Direction (°)</label><input type="range" id="aAng" min="-180" max="180" step="1" value="${it.ang||0}">
+      <label>Length</label><input type="range" id="aLen" min="40" max="600" step="2" value="${it.len||140}">
+      <label>Colour</label><div class="swatches">${["#3a3a44","#d9684a","#2383e2","#4f9c5c","#8d6bb8"].map(c=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
+      <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDup">Duplicate</button><button class="btn" id="fDel">Delete</button></div>`;
+    panel.querySelector("#kFwd").onclick=()=>{it.kind="fwd";render();scheduleSave();};
+    panel.querySelector("#kEq").onclick=()=>{it.kind="eq";render();scheduleSave();};
+    panel.querySelector("#aNote").oninput=e=>{it.note=e.target.value;render();scheduleSave();};
+    panel.querySelectorAll("[data-note]").forEach(b=>b.onclick=()=>{it.note=b.dataset.note;render();scheduleSave();});
+    panel.querySelector("#aS").oninput=e=>{it.s=+e.target.value;render();scheduleSave();};
+    panel.querySelector("#fDup").onclick=()=>{snapItems();const c={...it,id:uid++,x:it.x+26,y:it.y+26};items.push(c);sel=c.id;render();scheduleSave();};
+    panel.querySelector("#aAng").oninput=e=>{it.ang=+e.target.value;render();scheduleSave();};
+    panel.querySelector("#aLen").oninput=e=>{it.len=+e.target.value;render();scheduleSave();};
+    panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
+    panel.querySelector("#fDel").onclick=()=>{snapItems();items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
+    return;
+  }
+  if(it.type==="frame"){
+    panel.innerHTML=`
+      <div class="molhead"><b>Frame</b><p class="molmeta">A box to group or highlight part of the drawing</p></div>
+      <label>Caption (optional)</label><input type="text" id="nText" value="${(it.label||"").replace(/"/g,"&quot;")}" placeholder="e.g. Membrane">
+      <label>Width</label><input type="range" id="fW" min="80" max="900" step="5" value="${it.w}">
+      <label>Height</label><input type="range" id="fH" min="60" max="700" step="5" value="${it.h}">
+      <label>Colour</label><div class="swatches">${["#2383e2","#d9684a","#3a3a44","#4f9c5c","#8d6bb8"].map(c=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
+      <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDup">Duplicate</button><button class="btn" id="fDel">Delete</button></div>`;
+    panel.querySelector("#nText").oninput=e=>{it.label=e.target.value;render();scheduleSave();};
+    panel.querySelector("#fW").oninput=e=>{it.w=+e.target.value;render();scheduleSave();};
+    panel.querySelector("#fH").oninput=e=>{it.h=+e.target.value;render();scheduleSave();};
+    panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
+    panel.querySelector("#fDel").onclick=()=>{snapItems();items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
+    panel.querySelector("#fDup").onclick=()=>{snapItems();const c={...it,id:uid++,x:it.x+30,y:it.y+30};items.push(c);sel=c.id;render();scheduleSave();};
+    return;
+  }
   const isMol=it.type==="mol",m=isMol?MOLDATA[it.mi]:null,isMolLike=!!molOf(it);
   panel.innerHTML=`
     ${(isMol||it.type==="drawn")?`<div class="molhead"><b>${isMol?m.n:"Custom molecule"}</b><p class="molmeta">${isMol?m.c+" · "+m.f:(it.mol.f||"")}</p><p>${isMol?m.d:"Built with the structure editor — valence-checked, hydrogens implied."}</p></div>`:""}
     <label>Figure name</label>
     <input type="text" id="fLab" value="${(it.label||"").replace(/"/g,"&quot;")}" placeholder="${isMol?m.n.split(" (")[0]:"e.g. Ethanol"}">
     <label>Size</label>
-    <input type="range" id="fSize" min="${isMolLike?4:0.3}" max="${isMolLike?120:4}" step="${isMolLike?0.5:0.05}" value="${it.s}">
+    <input type="range" id="fSize" min="${isMolLike?4:0.3}" max="${isMolLike?120:8}" step="${isMolLike?0.5:0.05}" value="${it.s}">
+    ${RECEPTOR_ORDER.includes(it.type)?`<label>Rotation (°)</label><input type="range" id="fRot" min="-180" max="180" step="1" value="${it.rot||0}">`:""}
     ${isMol?"":`<label>Marker (dot)</label>
     <div class="swatches">${[["#2383e2","Blue"],["#d9684a","Red"],["#4f9c5c","Green"],["#8d6bb8","Purple"],["#3a3a44","Black"]].map(([c])=>`<div class="sw" data-lab="${c}" style="background:${c}"></div>`).join("")}</div>
     <label>Type</label>
-    <select id="fType">${it.type==="drawn"?`<option value="drawn" selected>Custom molecule (drawn)</option>`:""}${(mode==="cell"?CELL_ORDER:FIGURE_ORDER).map(k=>`<option value="${k}" ${k===it.type?"selected":""}>${PR[k].label}</option>`).join("")}</select>`}
+    <select id="fType">${it.type==="drawn"?`<option value="drawn" selected>Custom molecule (drawn)</option>`:""}${(mode==="cell"?[...CELL_ORDER,...CELL_TYPE_KEYS]:FIGURE_ORDER).map(k=>`<option value="${k}" ${k===it.type?"selected":""}>${PR[k].label}</option>`).join("")}</select>`}
+    ${isMol?`<button class="btn" id="fZw" style="width:100%;margin-top:8px;font-size:11.5px">${it.zw?"Show neutral form":"Show zwitterion (pH 7)"}</button>`:""}
+    ${isMolLike?`<button class="btn" id="fEdit" style="width:100%;margin-top:8px;font-size:11.5px">✎ ${isMol?"Edit structure — draw on it":"Continue drawing"}</button>`:""}
     <div style="display:flex;gap:6px;margin-top:12px"><button class="btn" id="fDup">Duplicate</button><button class="btn" id="fDel">Delete</button></div>`;
+  const zwb=panel.querySelector("#fZw");if(zwb)zwb.onclick=()=>{it.zw=!it.zw;render();scheduleSave();};
+  const edb=panel.querySelector("#fEdit");if(edb)edb.onclick=()=>startDraftFrom(it);
   panel.querySelector("#fLab").oninput=e=>{it.label=e.target.value;render();scheduleSave();};
   panel.querySelector("#fSize").oninput=e=>{it.s=+e.target.value;render();scheduleSave();};
+  const fr=panel.querySelector("#fRot");if(fr)fr.oninput=e=>{it.rot=+e.target.value;render();scheduleSave();};
   panel.querySelectorAll("[data-lab]").forEach(d=>d.onclick=()=>{it.labColor=d.dataset.lab;render();scheduleSave();});
   const ft=panel.querySelector("#fType");if(ft)ft.onchange=e=>{if(e.target.value==="drawn")return;it.type=e.target.value;delete it.mol;render();scheduleSave();};
-  panel.querySelector("#fDel").onclick=()=>{items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
-  panel.querySelector("#fDup").onclick=()=>{const c={...it,id:uid++,x:it.x+26,y:it.y+26};items.push(c);sel=c.id;render();scheduleSave();};
+  panel.querySelector("#fDel").onclick=()=>{snapItems();items=items.filter(i=>i.id!==it.id);sel=null;render();scheduleSave();};
+  panel.querySelector("#fDup").onclick=()=>{snapItems();const c={...it,id:uid++,x:it.x+26,y:it.y+26};items.push(c);sel=c.id;render();scheduleSave();};
 }
 document.getElementById("modeSeg").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   if(mode===b.dataset.mode)return;
-  scenes[mode]=items;
   mode=b.dataset.mode;
-  items=scenes[mode]||[];
+  /* the drawing is kept — only the palette changes, so cells, organelles, molecules and reactions share one canvas */
   [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x===b));
-  sel=null;
-  if(!items.length)seedMode(mode);
   buildPalette();render();scheduleSave();
 };
-function svgString(){
-  const inner=items.map(it=>{const g=drawItem(it);const lb=drawLabel(it);return g.outerHTML+(lb?lb.outerHTML:"");}).join("");
-  return `<svg xmlns="${NS}" viewBox="0 0 1000 700" width="2000" height="1400"><rect width="1000" height="700" fill="#fff"/>${inner}</svg>`;
+/* ---------- export: SVG, 300 dpi PNG, A4 page, fixed bond length ---------- */
+const U2MM=25.4/96;
+function contentBBox(){
+  if(!items.length)return{x:0,y:0,w:1000,h:700};
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  items.forEach(it=>{const b=box(it);x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h);});
+  return{x:x0,y:y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};
 }
-/* gem i Rool hvis muligt, ellers download */
+function baseBond(){
+  const bs=items.filter(it=>molOf(it)).map(it=>it.s).sort((a,b)=>a-b);
+  return bs.length?bs[bs.length>>1]:null;
+}
+function exportParts(){
+  const inner=items.map(it=>{const g=drawItem(it);const lb=(showLabels||!quizOn)?drawLabel(it):null;return g.outerHTML+(lb?lb.outerHTML:"");}).join("");
+  const names=[...new Set(items.filter(it=>it.type==="mol"||it.type==="drawn").map(it=>it.type==="mol"?MOLDATA[it.mi].n+" ("+MOLDATA[it.mi].f+")":"Custom molecule"+(it.mol&&it.mol.f?" ("+it.mol.f+")":"")))];
+  const desc=(names.length?"Molecules: "+names.join("; ")+".":"Bio Atlas drawing ("+mode+" view).").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  return{inner,desc,title:"Bio Atlas — "+(mode==="cell"?"cell":"molecule")+" drawing"};
+}
+/* opt: {paper:"draw"|"a4p"|"a4l", bg:"transparent"|"white", bondMM:number|null, dpi:number} */
+function buildExport(opt){
+  const dpi=opt.dpi||300;
+  const bb=contentBBox(),cur=baseBond();
+  let f=1;
+  if(opt.bondMM&&cur)f=(opt.bondMM/U2MM)/cur;
+  const{inner,desc,title}=exportParts();
+  const bgRect=(w,h)=>opt.bg==="white"?`<rect width="${w}" height="${h}" fill="#fff"/>`:"";
+  if(opt.paper==="draw"){
+    const pad=30;
+    const W=bb.w*f+pad*2,H=bb.h*f+pad*2;
+    const tx=pad-bb.x*f,ty=pad-bb.y*f;
+    const svg=`<svg xmlns="${NS}" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" width="${(W*U2MM).toFixed(2)}mm" height="${(H*U2MM).toFixed(2)}mm"><title>${title}</title><desc>${desc}</desc>${bgRect(W.toFixed(1),H.toFixed(1))}<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${f})">${inner}</g></svg>`;
+    const wmm=W*U2MM,hmm=H*U2MM;
+    return{svg,wmm,hmm,wpx:Math.max(1,Math.round(wmm/25.4*dpi)),hpx:Math.max(1,Math.round(hmm/25.4*dpi))};
+  }
+  const portrait=opt.paper==="a4p";
+  const W=portrait?210:297,H=portrait?297:210;
+  const m=12;
+  const fit=Math.min((W-2*m)/bb.w,(H-2*m)/bb.h);
+  let s=opt.bondMM?Math.min(f*U2MM,fit):fit;
+  const tx=(W-bb.w*s)/2-bb.x*s,ty=(H-bb.h*s)/2-bb.y*s;
+  const svg=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}mm" height="${H}mm"><title>${title}</title><desc>${desc}</desc>${bgRect(W,H)}<g transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${s.toFixed(5)})">${inner}</g></svg>`;
+  return{svg,wmm:W,hmm:H,wpx:Math.round(W/25.4*dpi),hpx:Math.round(H/25.4*dpi)};
+}
+function svgString(){return buildExport({paper:"draw",bg:"white",bondMM:null}).svg;}
+/* PNG pHYs chunk so the file carries its DPI (printers and Word read it) */
+function crc32(u8){
+  let c,crc=0xffffffff;
+  for(let n=0;n<u8.length;n++){c=(crc^u8[n])&0xff;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;crc=(crc>>>8)^c;}
+  return(crc^0xffffffff)>>>0;
+}
+async function withDpi(blob,dpi){
+  const buf=new Uint8Array(await blob.arrayBuffer());
+  const ppm=Math.round(dpi/0.0254);
+  const ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+  dv.setUint32(0,9);ch.set([0x70,0x48,0x59,0x73],4);
+  dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;
+  dv.setUint32(17,crc32(ch.subarray(4,17)));
+  const out=new Uint8Array(buf.length+21);
+  out.set(buf.subarray(0,33),0);out.set(ch,33);out.set(buf.subarray(33),54);
+  return new Blob([out],{type:"image/png"});
+}
+function pngFromExport(opt){
+  opt.dpi=opt.dpi||300;
+  const p=buildExport(opt);
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement("canvas");c.width=p.wpx;c.height=p.hpx;
+    const x=c.getContext("2d");
+    if(opt.bg==="white"){x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);}
+    x.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(async b=>{
+      if(opt.bg!=="white")b=await withDpi(b,opt.dpi);
+      const nm=(opt.paper==="draw"?"bio-atlas":("bio-atlas-A4-"+(opt.paper==="a4p"?"portrait":"landscape")))+".png";
+      download(nm,b);setStatus("Exported: "+nm);
+    },"image/png");
+  };
+  img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(p.svg)));
+}
+/* modal dialog for the export options */
+function openExport(){
+  if(document.getElementById("xdlg"))return;
+  const st=JSON.parse(localStorage.getItem("bio-atlas:export")||"{}");
+  const d=document.createElement("div");d.id="xdlg";
+  d.style.cssText="position:fixed;inset:0;z-index:60;background:rgba(20,20,24,.45);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif";
+  d.innerHTML=`<div style="background:#fff;border-radius:16px;padding:18px;max-width:360px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px;font-size:13.5px;color:#2b2a28">
+    <div style="font-weight:700;font-size:16px">Export</div>
+    <label style="display:flex;flex-direction:column;gap:4px">Paper
+      <select id="xPaper" style="padding:8px;border-radius:8px;border:1px solid #d8d4cd">
+        <option value="draw">This drawing (cropped)</option>
+        <option value="a4p">A4 portrait (210 × 297 mm)</option>
+        <option value="a4l">A4 landscape (297 × 210 mm)</option>
+      </select></label>
+    <label style="display:flex;flex-direction:column;gap:4px">Background
+      <select id="xBg" style="padding:8px;border-radius:8px;border:1px solid #d8d4cd">
+        <option value="transparent">Transparent</option>
+        <option value="white">White</option>
+      </select></label>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="xBond" ${st.bondMM?"checked":""}> Fixed bond length
+      <input type="number" id="xBondMM" min="4" max="30" step="0.5" value="${st.bondMM||10}" style="width:64px;padding:6px;border-radius:8px;border:1px solid #d8d4cd"> mm</label>
+    <div style="font-size:12px;color:#7a756c">Bond length sets the scale of the molecules on the page, so a C–C bond is always the same length on paper.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button id="xCancel" style="border:1px solid #d8d4cd;background:#fff;border-radius:999px;padding:9px 14px;cursor:pointer">Close</button>
+      <button id="xSvg" style="border:1px solid #d8d4cd;background:#fff;border-radius:999px;padding:9px 14px;cursor:pointer">SVG</button>
+      <button id="xPng" style="border:0;background:#2383e2;color:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:600">PNG · 300 dpi</button>
+    </div></div>`;
+  document.body.appendChild(d);
+  const $=id=>d.querySelector("#"+id);
+  $("xPaper").value=st.paper||"draw";$("xBg").value=st.bg||"transparent";
+  const opts=()=>{
+    const bondMM=$("xBond").checked?Math.max(4,Math.min(30,+$("xBondMM").value||10)):null;
+    const o={paper:$("xPaper").value,bg:$("xBg").value,bondMM,dpi:300};
+    localStorage.setItem("bio-atlas:export",JSON.stringify({paper:o.paper,bg:o.bg,bondMM}));
+    return o;
+  };
+  $("xCancel").onclick=()=>d.remove();
+  d.onclick=e=>{if(e.target===d)d.remove();};
+  $("xPng").onclick=()=>{const o=opts();d.remove();pngFromExport(o);};
+  $("xSvg").onclick=()=>{
+    const o=opts();d.remove();
+    const p=buildExport(o);
+    const nm=(o.paper==="draw"?"bio-atlas":("bio-atlas-A4-"+(o.paper==="a4p"?"portrait":"landscape")))+".svg";
+    download(nm,new Blob([p.svg],{type:"image/svg+xml"}));setStatus("Exported: "+nm);
+  };
+}
+document.getElementById("btnExport").onclick=openExport;
+document.getElementById("btnPng").onclick=()=>pngFromExport({paper:"draw",bg:"transparent",bondMM:null,dpi:300});
+document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Exported: bio-atlas.svg");};
+document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,scenes},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
+document.getElementById("btnClear").onclick=()=>{snapItems();items=[];keepScene();sel=null;render();scheduleSave();setStatus("Cleared");};
+/* save to Rool if available, otherwise download */
 async function saveToRool(name,blob){
-  if(!(window.rool&&rool.openFile)){download(name,blob);setStatus("Downloadet: "+name);return;}
+  if(!(window.rool&&rool.openFile)){download(name,blob);setStatus("Downloaded: "+name);return;}
   try{
     const r=await fetch(name,{method:"PUT",body:blob});
     if(!r.ok)throw new Error(r.status);
     rool.openFile("/rool-drive/Applications/bio-atlas/"+name);
-    setStatus("Gemt i Rool: "+name);
-  }catch(err){download(name,blob);setStatus("Downloadet i stedet: "+name);}
+    setStatus("Saved in Rool: "+name);
+  }catch(err){download(name,blob);setStatus("Downloaded instead: "+name);}
 }
-document.getElementById("btnPng").onclick=()=>{
-  const s=svgString();const img=new Image();
-  img.onload=()=>{const c=document.createElement("canvas");c.width=2000;c.height=1400;
-    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,2000,1400);
-    c.toBlob(b=>{download("bio-atlas.png",b);setStatus("Downloadet: bio-atlas.png");},"image/png");};
-  img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(s)));
+/* templates: ready-made scenes to start from */
+const TPL={
+  animal:{t:"Animal cell (full)",mode:"cell",items:[
+    {type:"cell",x:300,y:340,s:2.1,label:"Animal cell",labColor:"#3f6b58"},
+    {type:"nucleus",x:305,y:335,s:1.15,label:"Nucleus"},
+    {type:"mito",x:640,y:180,s:0.95,label:"Mitochondrion"},
+    {type:"mito",x:600,y:520,s:0.8,label:""},
+    {type:"golgi",x:660,y:370,s:0.85,label:"Golgi"},
+    {type:"er",x:380,y:560,s:0.72,label:"Endopl. reticulum"},
+    {type:"ribo",x:440,y:640,s:1.1,label:"Ribosome"},
+    {type:"vac",x:310,y:610,s:0.62,label:"Vesicle"}
+  ]},
+  plant:{t:"Plant cell (full)",mode:"cell",items:[
+    {type:"cell",x:300,y:340,s:2.1,label:"Plant cell",labColor:"#3f6b58"},
+    {type:"nucleus",x:270,y:360,s:1.05,label:"Nucleus"},
+    {type:"chloro",x:640,y:190,s:0.95,label:"Chloroplast"},
+    {type:"chloro",x:620,y:540,s:0.8,label:""},
+    {type:"vac",x:430,y:300,s:1.5,label:"Vacuole"},
+    {type:"mito",x:660,y:370,s:0.75,label:"Mitochondrion"},
+    {type:"golgi",x:400,y:560,s:0.62,label:"Golgi"}
+  ]},
+  mito:{t:"Mitochondrion — detail",mode:"cell",items:[
+    {type:"mito",x:330,y:350,s:3.6,label:"Mitochondrion",labColor:"#3f6b58"},
+    {type:"dna",x:700,y:200,s:0.9,label:"mtDNA"}
+  ]},
+  chloro:{t:"Chloroplast — detail",mode:"cell",items:[
+    {type:"chloro",x:330,y:350,s:3.6,label:"Chloroplast",labColor:"#3f6b58"},
+    {type:"ribo",x:700,y:560,s:1.2,label:"Ribosome"}
+  ]},
+  dna:{t:"DNA double helix",mode:"cell",items:[
+    {type:"dna",x:300,y:340,s:2.6,label:"DNA",labColor:"#3f6b58"},
+    {type:"nucleus",x:720,y:400,s:0.9,label:"Nucleus"}
+  ]},
+  glycine:{t:"Glycine (amino acid)",mode:"molecule",items:[
+    {type:"drawn",mol:{a:[[0,0,"","C"],[-1.5,0.95,"H2N","N"],[1.4,0.75,"","C"],[2.1,1.95,"OH","O"],[2.6,-0.35,"O","O"]],b:[[0,1,1],[0,2,1],[2,3,1],[2,4,2]],f:"C2H5NO2"},x:380,y:350,s:36,label:"Glycine",o:1}
+  ]},
+  caffeine:{t:"Caffeine",mode:"molecule",items:[
+    {type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Koffein")),x:380,y:350,s:38,label:"Caffeine",o:1}
+  ]},
+  atp:{t:"ATP",mode:"molecule",items:[
+    {type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("ATP")),x:330,y:350,s:30,label:"ATP",o:1}
+  ]},
+  glucose:{t:"Glucose",mode:"molecule",items:[
+    {type:"mol",mi:MOLDATA.findIndex(x=>x.n.startsWith("Glukose")),x:340,y:350,s:32,label:"Glucose",o:1}
+  ]}
 };
-document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Downloadet: bio-atlas.svg");};
-document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,scenes},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
-document.getElementById("btnClear").onclick=()=>{items=[];scenes[mode]=items;sel=null;render();scheduleSave();setStatus("Ryddet");};
+function applyTemplate(k){
+  const t=TPL[k];if(!t)return;
+  snapItems();
+  mode=t.mode;
+  items=t.items.map(it=>{const c=JSON.parse(JSON.stringify(it));c.id=uid++;return c;});
+  keepScene();sel=null;
+  [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
+  buildPalette();render();scheduleSave();
+  document.getElementById("selTpl").value="";
+  setStatus("Template: "+t.t);
+}
+(function(){
+  const sel=document.getElementById("selTpl");
+  const g1=document.createElement("optgroup");g1.label="Cell";
+  const g2=document.createElement("optgroup");g2.label="Molecule";
+  Object.keys(TPL).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=TPL[k].t;(TPL[k].mode==="cell"?g1:g2).appendChild(o);});
+  sel.appendChild(g1);sel.appendChild(g2);
+  sel.onchange=()=>{if(sel.value){applyTemplate(sel.value);}};
+  const lb=document.getElementById("btnLabels");
+  lb.onclick=()=>{showLabels=!showLabels;lb.setAttribute("aria-pressed",showLabels?"true":"false");lb.style.opacity=showLabels?"1":".55";render();};
+})();
 /* start scene */
 function seedMode(m){
   items=[];sel=null;
@@ -892,14 +2129,14 @@ function seedMode(m){
     items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitochondrion"});
     items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Nucleus"});
   }
-  scenes[m]=items;
+  keepScene();
 }
 function seed(){
   items=[];uid=1;
   items.push({id:uid++,type:"cell",x:300,y:330,s:2.1,label:"Eukaryotic cell",labColor:"#3f6b58"});
   items.push({id:uid++,type:"mito",x:700,y:190,s:1.5,label:"Mitochondrion"});
   items.push({id:uid++,type:"nucleus",x:720,y:470,s:1.2,label:"Nucleus"});
-  scenes.cell=items;
+  keepScene();
   render();
 }
 /* start: read local storage first, else the Rool file, else the sample */
@@ -907,17 +2144,251 @@ function boot(saved,fromLocal){
   if(saved&&Array.isArray(saved.items)&&!saved.scenes){saved={mode:saved.mode||"cell",scenes:{[saved.mode||"cell"]:saved.items}};}
   if(saved&&saved.scenes){
     mode=saved.mode||"cell";
-    Object.keys(saved.scenes).forEach(k=>{scenes[k]=saved.scenes[k]||[]});
-    items=scenes[mode]||[];
+    /* older saves had one scene per palette; they are merged into the single shared canvas */
+    const merged=[];const seen=new Set();
+    ["cell","molecule"].forEach(k=>(saved.scenes[k]||[]).forEach(it=>{if(!seen.has(it.id)){seen.add(it.id);merged.push(it);}}));
+    items=merged;keepScene();
     uid=items.length?Math.max(...items.map(i=>i.id))+1:1;
     [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
-    if(!items.length)seedMode(mode);
+    if(!items.length){items=[];keepScene();seedMode(mode);}
     buildPalette();render();
     if(fromLocal)setStatus("Loaded from this device");
   }else{
     seed();buildPalette();
   }
 }
+/* ---------- quiz, grid, zoom and pan ---------- */
+(function(){
+  const qb=document.getElementById("btnQuiz");
+  qb.onclick=()=>{quizOn=!quizOn;quizReveal=new Set();qb.setAttribute("aria-pressed",quizOn?"true":"false");qb.style.opacity=quizOn?"1":".6";setStatus(quizOn?"Quiz: labels hidden — tap an item to check its name":"Labels shown again");render();};
+  const gb=document.getElementById("btnGrid");
+  gb.onclick=()=>{gridOn=!gridOn;gb.setAttribute("aria-pressed",gridOn?"true":"false");gb.style.opacity=gridOn?"1":".6";render();};
+  document.getElementById("btnZoomIn").onclick=()=>zoomAt(0.8,vb.x+vb.w/2,vb.y+vb.h/2);
+  document.getElementById("btnZoomOut").onclick=()=>zoomAt(1.25,vb.x+vb.w/2,vb.y+vb.h/2);
+  document.getElementById("btnFit").onclick=()=>{vb={x:0,y:0,w:1000,h:700};applyView();setStatus("Fit to page");};
+  stage.addEventListener("wheel",e=>{e.preventDefault();const pt=toSvg(e);zoomAt(e.deltaY>0?1.12:0.89,pt.x,pt.y);},{passive:false});
+  /* two-finger pinch zoom and pan */
+  const touches=new Map();let pin=null;
+  stage.addEventListener("pointerdown",e=>{
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2){
+      const [a,b]=[...touches.values()];
+      const r=stage.getBoundingClientRect();
+      const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+      pin={d:Math.hypot(a.x-b.x,a.y-b.y)||1,vb:{...vb},wx:vb.x+(cx-r.left)/r.width*vb.w,wy:vb.y+(cy-r.top)/r.height*vb.h};
+      drag=null;
+    }
+  },true);
+  window.addEventListener("pointermove",e=>{
+    if(!touches.has(e.pointerId))return;
+    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pin&&touches.size===2){
+      const [a,b]=[...touches.values()];
+      const r=stage.getBoundingClientRect();
+      const d=Math.hypot(a.x-b.x,a.y-b.y)||1,f=pin.d/d;
+      const nw=Math.max(150,Math.min(3000,pin.vb.w*f)),k=nw/pin.vb.w;
+      const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+      vb.w=nw;vb.h=700*k;
+      vb.x=pin.wx-(cx-r.left)/r.width*vb.w;
+      vb.y=pin.wy-(cy-r.top)/r.height*vb.h;
+      applyView();
+    }
+  },true);
+  const clear=e=>{touches.delete(e.pointerId);if(touches.size<2)pin=null;};
+  window.addEventListener("pointerup",clear,true);
+  window.addEventListener("pointercancel",clear,true);
+})();
+
+/* ---------- SMILES import: parse, lay out and add as a drawn molecule ---------- */
+const SM_VAL={C:4,N:3,O:2,S:2,P:3,F:1,Cl:1,Br:1,I:1,B:3,Si:4};
+function parseSMILES(str){
+  const s=str.trim();
+  if(!s)throw new Error("Empty SMILES");
+  const a=[],b=[],stack=[],ring={};let prev=-1,bond=1;
+  const addAtom=(el,charge)=>{a.push([0,0,"",el,charge||0]);return a.length-1;};
+  for(let i=0;i<s.length;){
+    const ch=s[i];
+    if(ch==="("){stack.push(prev);i++;continue;}
+    if(ch===")"){if(!stack.length)throw new Error("Unbalanced parentheses");prev=stack.pop();i++;continue;}
+    if(ch==="="){bond=2;i++;continue;}
+    if(ch==="#"){bond=3;i++;continue;}
+    if(ch==="-"){i++;continue;}
+    if(ch==="/"||ch==="\\"){i++;continue;}
+    if(ch==="."){prev=-1;i++;continue;}
+    if(ch===":"){i++;continue;}
+    if(ch>="0"&&ch<="9"){
+      const r=ch;
+      if(ring[r]!==undefined){const [ra,rb]=ring[r];b.push([ra,prev,Math.max(bond,rb)]);delete ring[r];}
+      else ring[r]=[prev,bond];
+      bond=1;i++;continue;
+    }
+    let el=null,charge=0,arom=false;
+    if(ch==="["){
+      const j=s.indexOf("]",i);if(j<0)throw new Error("Unclosed bracket");
+      const body=s.slice(i+1,j);
+      const m=body.match(/^(\d*)([A-Z][a-z]?|[a-z])/);
+      if(!m)throw new Error("Cannot read atom "+body);
+      el=m[2].toUpperCase();arom=(m[2]===m[2].toLowerCase());charge=(body.match(/([+-])(\d*)/)||[])[0]?((body.match(/([+-])(\d*)/)[1]==="-"?-1:1)*(parseInt(body.match(/([+-])(\d*)/)[2]||"1",10))):0;
+      i=j+1;
+    }else if(s.slice(i,i+2)==="Cl"||s.slice(i,i+2)==="Br"){
+      el=s.slice(i,i+2);i+=2;
+    }else if("cnops".includes(ch)&&ch===ch.toLowerCase()){
+      el=ch.toUpperCase();arom=true;i++;
+    }else if(ch>="A"&&ch<="Z"){
+      el=ch;i++;
+      if(s[i]&&s[i]===s[i].toLowerCase()&&"abcdefghijklmnopqrstuvwxyz".includes(s[i])&&(ch+s[i]).length<=2&&SM_VAL[ch+s[i]]!==undefined){el=ch+s[i];i++;}
+    }else throw new Error("Cannot read SMILES near “"+s.slice(i,i+6)+"”");
+    const id=addAtom(el,charge);
+    if(arom)a[id][5]=true;
+    if(prev>=0)b.push([prev,id,bond]);
+    bond=1;prev=id;
+  }
+  if(stack.length)throw new Error("Unbalanced parentheses");
+  if(!a.length)throw new Error("No atoms read");
+  if(a.length>90)throw new Error("Too many atoms for the layout ("+a.length+")");
+  /* Kekulé: alternate double bonds around rings of aromatic atoms */
+  const hasDbl=new Set();
+  const arB=b.filter(bd=>bd[2]===1&&a[bd[0]][5]&&a[bd[1]][5]);
+  let changed=true;
+  while(changed){changed=false;
+    for(const bd of arB){if(bd[2]!==1)continue;if(hasDbl.has(bd[0])||hasDbl.has(bd[1]))continue;
+      bd[2]=2;hasDbl.add(bd[0]);hasDbl.add(bd[1]);changed=true;}
+  }
+  for(let i=0;i<a.length;i++){if(a[i][5]&&!hasDbl.has(i))a[i][6]=true;}
+  return {a,b};
+}
+function layoutSMILES(m){
+  const n=m.a.length;
+  const adj=Array.from({length:n},()=>[]);
+  m.b.forEach(b=>{adj[b[0]].push(b[1]);adj[b[1]].push(b[0]);});
+  /* 1. graph distances, then classical MDS (gives clean rings instead of crumpled chains) */
+  const D=[];
+  for(let s=0;s<n;s++){
+    const dist=new Array(n).fill(1e6);dist[s]=0;const q=[s];
+    for(let h=0;h<q.length;h++){const u=q[h];for(const v of adj[u])if(dist[v]>dist[u]+1){dist[v]=dist[u]+1;q.push(v);}}
+    D.push(dist);
+  }
+  const rowM=D.map(r=>r.reduce((a,b)=>a+b,0)/n);
+  const totMean=rowM.reduce((a,b)=>a+b,0)/n;
+  const B=[];
+  for(let i=0;i<n;i++){B.push([]);for(let j=0;j<n;j++){B[i].push(-0.5*(D[i][j]*D[i][j]-rowM[i]-rowM[j]+totMean));}}
+  const mul=(A,v)=>{const o=new Array(n).fill(0);for(let i=0;i<n;i++){let s=0;for(let j=0;j<n;j++)s+=A[i][j]*v[j];o[i]=s;}return o;};
+  const norm=v=>{const L=Math.hypot(...v)||1;return v.map(x=>x/L);};
+  const power=(A,defl)=>{let v=Array.from({length:n},(_,i)=>Math.sin(i*1.7+0.3)+0.01);v=norm(v);let lam=0;
+    for(let k=0;k<300;k++){let w=mul(A,v);if(defl)for(const e of defl){const d=w.reduce((a,x,j)=>a+x*e.v[j],0);w=w.map((x,j)=>x-d*e.v[j]);}v=norm(w);}
+    let w=mul(A,v);let l=0;for(const e of (defl||[])){const d=w.reduce((a,x,j)=>a+x*e.v[j],0);l=0;w=w.map((x,j)=>x-d*e.v[j]);}
+    lam=v.reduce((a,x,j)=>a+x*w[j],0);return{v,lam};};
+  const e1=power(B,null),e2=power(B,[e1]);
+  const s1=Math.sqrt(Math.max(e1.lam,1e-6)),s2=Math.sqrt(Math.max(e2.lam,1e-6));
+  const pos=[];
+  for(let i=0;i<n;i++)pos.push([e1.v[i]*s1,e2.v[i]*s2]);
+  /* 1b. lay out simple rings (≤8 atoms) as regular polygons, then keep them fixed */
+  const rings=[];{
+    const parent=new Array(n).fill(-1),depth=new Array(n).fill(-1),vis=new Array(n).fill(false);
+    const st=[0];vis[0]=true;depth[0]=0;
+    while(st.length){const u=st.pop();for(const v of adj[u])if(!vis[v]){vis[v]=true;parent[v]=u;depth[v]=depth[u]+1;st.push(v);}}
+    const seen=new Set();
+    m.b.forEach(b=>{
+      const a=b[0],c=b[1];if(parent[a]===c||parent[c]===a)return;
+      let x=a,y=c;const pa=[],pc=[];
+      while(depth[x]>depth[y]){pa.push(x);x=parent[x];}
+      while(depth[y]>depth[x]){pc.push(y);y=parent[y];}
+      while(x!==y){pa.push(x);x=parent[x];pc.push(y);y=parent[y];}
+      pa.push(x);
+      const ring=pa.concat(pc.reverse());
+      if(ring.length<3||ring.length>8)return;
+      const key=[...ring].sort((p,q)=>p-q).join(",");
+      if(seen.has(key))return;seen.add(key);rings.push(ring);
+    });
+  }
+  const pinned=new Set();
+  rings.forEach(ring=>{
+    if(ring.some(i=>pinned.has(i)))return;
+    const k=ring.length;
+    const cx=ring.reduce((s,i)=>s+pos[i][0],0)/k,cy=ring.reduce((s,i)=>s+pos[i][1],0)/k;
+    const R=1/(2*Math.sin(Math.PI/k));
+    const a0=Math.atan2(pos[ring[0]][1]-cy,pos[ring[0]][0]-cx);
+    ring.forEach((id,j)=>{const ang=a0+j*2*Math.PI/k;pos[id]=[cx+R*Math.cos(ang),cy+R*Math.sin(ang)];pinned.add(id);});
+  });
+  /* 2. refine: bond length 1, 120° angles, mild repulsion (ring atoms stay put) */
+  for(let it=0;it<260;it++){
+    const f=Array.from({length:n},()=>[0,0]);
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      let dx=pos[i][0]-pos[j][0],dy=pos[i][1]-pos[j][1];let d2=dx*dx+dy*dy;
+      if(d2<1e-4){dx=(Math.random()-0.5)*0.02;dy=(Math.random()-0.5)*0.02;d2=dx*dx+dy*dy;}
+      const d=Math.sqrt(d2),rep=0.12/d2;
+      f[i][0]+=dx/d*rep;f[i][1]+=dy/d*rep;f[j][0]-=dx/d*rep;f[j][1]-=dy/d*rep;
+    }
+    m.b.forEach(b=>{
+      const i=b[0],j=b[1];
+      const dx=pos[j][0]-pos[i][0],dy=pos[j][1]-pos[i][1];const d=Math.hypot(dx,dy)||1;
+      const k=(d-1)*0.5;
+      f[i][0]+=dx/d*k;f[i][1]+=dy/d*k;f[j][0]-=dx/d*k;f[j][1]-=dy/d*k;
+    });
+    for(let c=0;c<n;c++){
+      const nb=adj[c];if(nb.length<2)continue;
+      for(let p=0;p<nb.length;p++)for(let q=p+1;q<nb.length;q++){
+        const A=nb[p],B2=nb[q];
+        const a1x=pos[A][0]-pos[c][0],a1y=pos[A][1]-pos[c][1],a2x=pos[B2][0]-pos[c][0],a2y=pos[B2][1]-pos[c][1];
+        const l1=Math.hypot(a1x,a1y)||1,l2=Math.hypot(a2x,a2y)||1;
+        const dot=Math.max(-1,Math.min(1,(a1x*a2x+a1y*a2y)/(l1*l2)));
+        const ang=Math.acos(dot),want=nb.length===3?2.094:1.9;
+        const err=(ang-want)*0.10;
+        const s1v=[-a1y/l1,a1x/l1],sgn=(s1v[0]*a2x+s1v[1]*a2y)>0?1:-1;
+        f[A][0]+=s1v[0]*sgn*err;f[A][1]+=s1v[1]*sgn*err;
+        const s2v=[-a2y/l2,a2x/l2];
+        f[B2][0]-=s2v[0]*sgn*err;f[B2][1]-=s2v[1]*sgn*err;
+      }
+    }
+    const cool=1-it/290;
+    for(let i=0;i<n;i++){if(pinned.has(i))continue;const m2=Math.hypot(f[i][0],f[i][1])||1;const step=Math.min(0.3*m2,m2*0.4)*cool;pos[i][0]+=f[i][0]/m2*step;pos[i][1]+=f[i][1]/m2*step;}
+  }
+  let cx=0,cy=0;pos.forEach(p=>{cx+=p[0];cy+=p[1];});cx/=n;cy/=n;
+  pos.forEach(p=>{p[0]-=cx;p[1]-=cy;});
+  const L=m.b.map(b=>Math.hypot(pos[b[1]][0]-pos[b[0]][0],pos[b[1]][1]-pos[b[0]][1])).sort((x,y)=>x-y);
+  const med=L[L.length>>1]||1,k=10/med;
+  return m.a.map((at,i)=>[pos[i][0]*k,pos[i][1]*k,at[2],at[3]]);
+}
+function smilesFormula(atoms,bonds){
+  const c={};
+  atoms.forEach((a,i)=>{
+    const el=a[3];c[el]=(c[el]||0)+1;
+    let used=0;bonds.forEach(b=>{if(b[0]===i||b[1]===i)used+=(b[2]>3?1:b[2]);});
+    const h=Math.max(0,(SM_VAL[el]||4)-used-(atoms[i][6]?1:0));
+    if(h)c.H=(c.H||0)+h;
+  });
+  let s="";
+  if(c.C){s+="C"+(c.C>1?c.C:"");delete c.C;}
+  if(c.H){s+="H"+(c.H>1?c.H:"");delete c.H;}
+  Object.keys(c).sort().forEach(el=>{s+=el+(c[el]>1?c[el]:"")});
+  return s;
+}
+function importSMILES(str){
+  const m=parseSMILES(str);
+  const xy=layoutSMILES(m);
+  const atoms=xy.map((p,i)=>{
+    const el=p[3];
+    let used=0;m.b.forEach(b=>{if(b[0]===i||b[1]===i)used+=(b[2]>3?1:b[2]);});
+    const h=Math.max(0,(SM_VAL[el]||4)-used-(m.a[i][6]?1:0));
+    let lab="";
+    if(el!=="C"){lab=el+(h?"H"+(h>1?String(h):""):"");}
+    return [p[0],p[1],lab,el];
+  });
+  const mol={a:atoms,b:m.b.map(b=>[b[0],b[1],b[2]]),f:smilesFormula(m.a,m.b)};
+  const e=molExtent(mol),sc=26;
+  const p=freeSpot(e*sc*2,e*sc*2);
+  const it={id:uid++,type:"drawn",mol,x:Math.round(p.x),y:Math.round(p.y),s:sc,label:"",o:1};
+  items.push(it);keepScene();sel=it.id;
+  buildPalette();render();scheduleSave();
+  setStatus("Imported "+mol.f+" — "+atoms.length+" atoms");
+}
+function importSMILESDialog(){
+  const s=prompt("Paste a SMILES string (e.g. CC(=O)Oc1ccccc1C(=O)O for aspirin):","");
+  if(s===null)return;
+  try{importSMILES(s);}
+  catch(err){alert("Could not read that SMILES: "+err.message);}
+}
+
 const localSaved=Store.read();
 if(localSaved&&(Array.isArray(localSaved.items)||localSaved.scenes)){
   boot(localSaved,true);
@@ -930,6 +2401,66 @@ if(localSaved&&(Array.isArray(localSaved.items)||localSaved.scenes)){
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
+</script>
+
+<div id="bkBar" style="position:fixed;right:12px;bottom:12px;z-index:9999;display:flex;gap:8px;font:13px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <button id="bkExport" title="Download a copy of your data" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Backup</button>
+  <button id="bkImport" title="Restore from a backup file" style="border:1px solid #d8d4cd;background:#fff;color:#33302b;border-radius:999px;padding:9px 13px;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer">Restore</button>
+  <input id="bkFile" type="file" accept="application/json,.json" style="display:none">
+</div>
+<script>
+(function(){
+  var K="bio-atlas:v1";
+  function dl(){var raw=localStorage.getItem(K);if(!raw){alert("Nothing saved yet.");return;}
+    var b=new Blob([raw],{type:"application/json"});var u=URL.createObjectURL(b);var a=document.createElement("a");
+    a.href=u;a.download="Bio Atlas backup "+new Date().toISOString().slice(0,10)+".json";a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);},1000);}
+  document.getElementById("bkExport").onclick=dl;
+  var f=document.getElementById("bkFile");
+  document.getElementById("bkImport").onclick=function(){f.value="";f.click();};
+  f.onchange=function(){var file=f.files[0];if(!file)return;var r=new FileReader();
+    r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=="object")throw 0;
+      if(!confirm("Replace all data in this app with the backup? This cannot be undone."))return;
+      localStorage.setItem(K,JSON.stringify(d));location.reload();}
+      catch(e){alert("That file is not a valid backup for this app.");}};
+    r.readAsText(file);};
+})();
+</script>
+
+
+<script>
+/* adjustable bottom sheet: drag the handle to snap between 10 height levels (20% .. 56% of the screen) */
+(function(){
+  const panel=document.getElementById("panel");if(!panel)return;
+  const LEVELS=10,MINF=0.20,MAXF=0.56;
+  function ensureHandle(){if(innerWidth<760&&!panel.querySelector(".phandle")){const h=document.createElement("div");h.className="phandle";h.innerHTML="<i></i>";panel.prepend(h);}}
+  new MutationObserver(ensureHandle).observe(panel,{childList:true});
+  ensureHandle();
+  let drag=null;
+  panel.addEventListener("pointerdown",e=>{
+    if(innerWidth>=760)return;
+    const h=panel.querySelector(".phandle");
+    if(!h||!h.contains(e.target))return;
+    e.preventDefault();
+    const r=panel.getBoundingClientRect();
+    drag={pid:e.pointerId,y:e.clientY,h:r.height,hEl:h};
+    try{h.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  panel.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==drag.pid)return;
+    e.preventDefault();
+    const vh=innerHeight,min=MINF*vh,max=MAXF*vh;
+    const raw=drag.h+(drag.y-e.clientY);
+    const idx=Math.round((Math.min(max,Math.max(min,raw))-min)/(max-min)*(LEVELS-1));
+    const snapped=min+idx/(LEVELS-1)*(max-min);
+    panel.style.height=snapped+"px";
+    panel.dataset.level=String(idx+1);
+    panel.style.transition="none";
+  });
+  const end=e=>{if(!drag)return;drag=null;panel.style.transition="";};
+  panel.addEventListener("pointerup",end);
+  panel.addEventListener("pointercancel",end);
+})();
 </script>
 </body>
 </html>
