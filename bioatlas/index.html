@@ -109,6 +109,7 @@ main{flex:1;display:flex;min-height:0;flex-direction:row}
   <button class="btn" id="btnSave">Save</button>
   <button class="btn" id="btnPng">PNG</button>
   <button class="btn" id="btnSvg">SVG</button>
+  <button class="btn" id="btnJpg">JPG</button>
   <button class="btn" id="btnExport">Export…</button>
 </header>
 <main>
@@ -198,14 +199,12 @@ function setStatus(msg){
 }
 
 /* ---------- autosave, 400 ms after the last change ---------- */
-let saveTimer;
+let saveTimer,saveWarned=false;
 function scheduleSave(){
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(()=>{
-    scenes[mode]=items;
-    const r=Store.write({mode,scenes});
-    setStatus(r.ok?"Saved":(r.reason==="quota"?"Not saved — download instead":"Not saved — download instead"));
-  },400);
+  /* nothing is stored automatically: the app always opens blank.
+     Use Save / Backup / JPG to keep a drawing, and Restore to open it again. */
+  saveTimer=setTimeout(()=>{scenes[mode]=items;},300);
 }
 
 const C={membrane:"#5f8f78",cyto:"#eef5f0",nucleus:"#8d6bb8",mito:"#cf6a4e",chloro:"#4f9c5c",golgi:"#c9902f",er:"#7c8fb8",ribo:"#4a4a55",vac:"#6ba9cf",dna:"#3a6ea5",protein:"#b3583f",virus:"#a35c8e"};
@@ -2037,6 +2036,20 @@ function openExport(){
 document.getElementById("btnExport").onclick=openExport;
 document.getElementById("btnPng").onclick=()=>pngFromExport({paper:"draw",bg:"transparent",bondMM:null,dpi:300});
 document.getElementById("btnSvg").onclick=()=>{download("bio-atlas.svg",new Blob([svgString()],{type:"image/svg+xml"}));setStatus("Exported: bio-atlas.svg");};
+document.getElementById("btnJpg").onclick=()=>jpgFromExport({paper:"draw",bg:"white",bondMM:null,dpi:300});
+function jpgFromExport(opt){
+  opt.dpi=opt.dpi||300;
+  const p=buildExport(opt);
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement("canvas");c.width=p.wpx;c.height=p.hpx;
+    const x=c.getContext("2d");
+    x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    x.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>{const nm="bio-atlas.jpg";download(nm,b);setStatus("Exported: "+nm);},"image/jpeg",0.92);
+  };
+  img.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(p.svg)));
+}
 document.getElementById("btnSave").onclick=()=>{const blob=new Blob([JSON.stringify({mode,scenes},null,1)],{type:"application/json"});saveToRool("scene.json",blob);};
 document.getElementById("btnClear").onclick=()=>{snapItems();items=[];keepScene();sel=null;render();scheduleSave();setStatus("Cleared");};
 /* save to Rool if available, otherwise download */
@@ -2152,7 +2165,7 @@ function boot(saved,fromLocal){
     [...document.querySelectorAll("#modeSeg button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.mode===mode));
     if(!items.length){items=[];keepScene();seedMode(mode);}
     buildPalette();render();
-    if(fromLocal)setStatus("Loaded from this device");
+    if(fromLocal)setStatus("Your saved drawing is open");
   }else{
     seed();buildPalette();
   }
@@ -2389,12 +2402,9 @@ function importSMILESDialog(){
   catch(err){alert("Could not read that SMILES: "+err.message);}
 }
 
-const localSaved=Store.read();
-if(localSaved&&(Array.isArray(localSaved.items)||localSaved.scenes)){
-  boot(localSaved,true);
-}else{
-  fetch("scene.json").then(r=>r.ok?r.json():null).then(d=>boot(d||null)).catch(()=>boot(null));
-}
+/* start blank: every opening of the app or reload begins with an empty page */
+items=[];uid=1;sel=null;keepScene();
+buildPalette();render();
 </script>
 <script>
 /* PWA: service worker, so the app opens without a network */
@@ -2410,19 +2420,18 @@ navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </div>
 <script>
 (function(){
-  var K="bio-atlas:v1";
-  function dl(){var raw=localStorage.getItem(K);if(!raw){alert("Nothing saved yet.");return;}
+  function dl(){var raw=JSON.stringify({mode:mode,scenes:scenes},null,1);
     var b=new Blob([raw],{type:"application/json"});var u=URL.createObjectURL(b);var a=document.createElement("a");
-    a.href=u;a.download="Bio Atlas backup "+new Date().toISOString().slice(0,10)+".json";a.click();
+    a.href=u;a.download="Bio Atlas "+new Date().toISOString().slice(0,10)+".json";a.click();
     setTimeout(function(){URL.revokeObjectURL(u);},1000);}
   document.getElementById("bkExport").onclick=dl;
   var f=document.getElementById("bkFile");
   document.getElementById("bkImport").onclick=function(){f.value="";f.click();};
   f.onchange=function(){var file=f.files[0];if(!file)return;var r=new FileReader();
     r.onload=function(){try{var d=JSON.parse(r.result);if(!d||typeof d!=="object")throw 0;
-      if(!confirm("Replace all data in this app with the backup? This cannot be undone."))return;
-      localStorage.setItem(K,JSON.stringify(d));location.reload();}
-      catch(e){alert("That file is not a valid backup for this app.");}};
+      if(!confirm("Replace the drawing on this page with the file? The current drawing will be lost."))return;
+      boot(d,false);setStatus("Backup opened");}
+      catch(e){alert("That file is not a valid Bio Atlas file.");}};
     r.readAsText(file);};
 })();
 </script>
